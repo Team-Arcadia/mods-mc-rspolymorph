@@ -161,7 +161,7 @@ neoForge {
 }
 
 dependencies {
-    // Refined Storage 3.2.0 for NeoForge, pinned by its Modrinth version id.
+    // Refined Storage for NeoForge, pinned by its Modrinth version id in gradle.properties.
     if (rsJar) {
         compileOnly "maven.modrinth:refined-storage:${refinedstorage_neoforge}"
         runtimeOnly files(rsJar)

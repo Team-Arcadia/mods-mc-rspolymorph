@@ -107,7 +107,7 @@ neoForge {
 }
 
 dependencies {
-    // Refined Storage 2.0.8 for NeoForge, pinned by its Modrinth version id: the same version number
+    // Refined Storage for NeoForge, pinned by its Modrinth version id: the same version number
     // also exists for Fabric. Provided at runtime by the player's modpack. No Polymorph dependency.
     if (rsJar) {
         compileOnly "maven.modrinth:refined-storage:${refinedstorage_neoforge}"

@@ -2,10 +2,10 @@
 
 | Jar | Minecraft | Loader | Refined Storage | Java | Notes |
 |-----|-----------|--------|-----------------|------|-------|
-| `rspolymorph-neoforge-26.1.2-<version>.jar` | 26.1.2 | NeoForge 26.1.2.x | 3.2.0+ (built on 3.2.1) | 25 | |
-| `rspolymorph-fabric-26.1.2-<version>.jar` | 26.1.2 | Fabric Loader 0.19.5+ and Fabric API | 3.2.0+ (built on 3.2.1) | 25 | |
-| `rspolymorph-neoforge-1.21.1-<version>.jar` | 1.21.1 | NeoForge 21.1.219+ | 2.0.8+ (built on 2.0.9) | 21 | |
-| `rspolymorph-fabric-1.21.1-<version>.jar` | 1.21.1 | Fabric Loader 0.16.10+ and Fabric API | 2.0.8+ (built on 2.0.9) | 21 | |
+| `rspolymorph-neoforge-26.1.2-<version>.jar` | 26.1.2 | NeoForge 26.1.2.x | 3.2.0+ (built on 3.6.1) | 25 | |
+| `rspolymorph-fabric-26.1.2-<version>.jar` | 26.1.2 | Fabric Loader 0.19.5+ and Fabric API | 3.2.0+ (built on 3.6.1) | 25 | |
+| `rspolymorph-neoforge-1.21.1-<version>.jar` | 1.21.1 | NeoForge 21.1.219+ | 2.0.8+ (built on 2.0.15) | 21 | |
+| `rspolymorph-fabric-1.21.1-<version>.jar` | 1.21.1 | Fabric Loader 0.16.10+ and Fabric API | 2.0.8+ (built on 2.0.15) | 21 | |
 | `rspolymorph-neoforge-1.20.4-<version>.jar` | 1.20.4 | NeoForge 20.4.x | 1.13.0-beta.4+ | 17 | |
 | `rspolymorph-forge-1.20.1-<version>.jar` | 1.20.1 | Forge 47+ or NeoForge 47.1 | 1.12.4+ | 17 | One jar for both loaders |
 | `rspolymorph-forge-1.19.2-<version>.jar` | 1.19.2 | Forge 43+ | 1.11.7+ | 17 | |
@@ -137,10 +137,10 @@ the two 1.21.1 targets against `release/2.0.10` (commit 0f89121), client selftes
 
 | Jar | Minecraft | Loader | Refined Storage | Java | Remarques |
 |-----|-----------|--------|-----------------|------|-------|
-| `rspolymorph-neoforge-26.1.2-<version>.jar` | 26.1.2 | NeoForge 26.1.2.x | 3.2.0+ (compilé sur 3.2.1) | 25 | |
-| `rspolymorph-fabric-26.1.2-<version>.jar` | 26.1.2 | Fabric Loader 0.19.5+ et Fabric API | 3.2.0+ (compilé sur 3.2.1) | 25 | |
-| `rspolymorph-neoforge-1.21.1-<version>.jar` | 1.21.1 | NeoForge 21.1.219+ | 2.0.8+ (compilé sur 2.0.9) | 21 | |
-| `rspolymorph-fabric-1.21.1-<version>.jar` | 1.21.1 | Fabric Loader 0.16.10+ et Fabric API | 2.0.8+ (compilé sur 2.0.9) | 21 | |
+| `rspolymorph-neoforge-26.1.2-<version>.jar` | 26.1.2 | NeoForge 26.1.2.x | 3.2.0+ (compilé sur 3.6.1) | 25 | |
+| `rspolymorph-fabric-26.1.2-<version>.jar` | 26.1.2 | Fabric Loader 0.19.5+ et Fabric API | 3.2.0+ (compilé sur 3.6.1) | 25 | |
+| `rspolymorph-neoforge-1.21.1-<version>.jar` | 1.21.1 | NeoForge 21.1.219+ | 2.0.8+ (compilé sur 2.0.15) | 21 | |
+| `rspolymorph-fabric-1.21.1-<version>.jar` | 1.21.1 | Fabric Loader 0.16.10+ et Fabric API | 2.0.8+ (compilé sur 2.0.15) | 21 | |
 | `rspolymorph-neoforge-1.20.4-<version>.jar` | 1.20.4 | NeoForge 20.4.x | 1.13.0-beta.4+ | 17 | |
 | `rspolymorph-forge-1.20.1-<version>.jar` | 1.20.1 | Forge 47+ ou NeoForge 47.1 | 1.12.4+ | 17 | Un seul jar pour les deux loaders |
 | `rspolymorph-forge-1.19.2-<version>.jar` | 1.19.2 | Forge 43+ | 1.11.7+ | 17 | |
