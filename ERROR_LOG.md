@@ -377,3 +377,17 @@
 **Root cause:** The click left before the client had the printed pattern, and the server ignores clicks from a client that disagrees with it
 **Fix:** takePatternOutput waits until the client sees the same pattern as the server
 **Prevention:** Wait for the client's copy of a slot before clicking it
+
+## [2026-12-30 11:16] Release build of the 1.9 to 1.12 targets on Java 21
+**Context:** collect_jars.sh --build called by the release script, JAVA8_HOME not set
+**Error:** Could not determine java version from '21.0.10'.
+**Root cause:** Gradle 2.14 to 4.10 start on Java 8 only, and the script falls back on the default JDK
+**Fix:** Set JAVA8_HOME to a JDK 8 (Gradle keeps one in its jdks folder) and run the release again
+**Prevention:** Set JAVA8_HOME before any build of all the targets
+
+## [2026-12-30 11:16] A green build shipped a forge-1.11.2 jar without its screen classes
+**Context:** forge-1.11.2 built twice at the same time in one folder, then rebuilt on the same Gradle daemon
+**Error:** retromapReplacedMain: Index: 1, Size: 1, then BUILD SUCCESSFUL with 21 classes instead of 27
+**Root cause:** Not proven: the state left by the two builds, in .gradle or in the daemon, made the next compile incomplete
+**Fix:** Moved .gradle aside, deleted the outputs of build and built with --no-daemon: 27 classes
+**Prevention:** Never build one target twice at once; compare the class list of each jar with the previous release before publishing
