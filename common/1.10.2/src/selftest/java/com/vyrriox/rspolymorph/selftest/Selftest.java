@@ -200,7 +200,7 @@ public final class Selftest {
             String french = new String(org.apache.commons.io.IOUtils.toByteArray(in), java.nio.charset.StandardCharsets.UTF_8);
             check("metadata.french_loaded", french.contains("rspolymorph.gui.recipe_selection=S\u00e9lection de recette"), "no French text");
         }
-        check("metadata.version_from_mcmod_info", "1.3.0".equals(mod.getVersion()), mod.getVersion());
+        check("metadata.version_from_mcmod_info", "1.3.1".equals(mod.getVersion()), mod.getVersion());
         check("metadata.minecraft_range_is_exact",
                 mod.acceptableMinecraftVersionRange().containsVersion(new DefaultArtifactVersion("1.12.2"))
                         && !mod.acceptableMinecraftVersionRange().containsVersion(new DefaultArtifactVersion("1.12.1")),

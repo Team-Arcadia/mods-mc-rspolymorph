@@ -4,7 +4,7 @@ All notable changes to RS Polymorph are documented here.
 
 ---
 
-## [Unreleased]
+## [1.3.1] - 2026-12-30
 
 ### Fixed
 
