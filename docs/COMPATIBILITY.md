@@ -124,9 +124,14 @@ checks.
 | neoforge-26.1.2 | 3.6.1, then 3.2.0 | 89 on each | 11 |
 | fabric-26.1.2 | 3.6.1, then 3.2.0 | 89 on each | 13 |
 | neoforge-1.21.1, fabric-1.21.1 | 2.0.15, then 2.0.8 | 89 on each | 13 |
+| neoforge-1.20.4 | 1.13.0-beta.4 | 84 | |
 | forge-1.20.1 | 1.12.4 | 84 | 10 |
+| forge-1.19.2, forge-1.18.2, forge-1.18.1 | 1.11.7, 1.10.6, 1.10.1 | 84 on each | |
 | forge-1.16.5 | 1.9.18 | 66 | 11 |
+| forge-1.16.1, forge-1.15.2 | 1.9.2-beta.2, 1.8.8 | 66 on each | |
+| forge-1.15.1, forge-1.14.4 | 1.8, 1.7.3-beta | 70 on each | |
 | forge-1.12.2 | 1.6.16 | 77 | 9 |
+| forge-1.10.2, forge-1.10 | 1.2.26, 0.8.10-beta | 74, 72 | |
 
 **Not tested:**
 
@@ -213,7 +218,8 @@ cible et par mode d'exécution, est dans la section anglaise Test results ci-des
   1.10.2, 1.10, 1.9.4 et 1.9.
 - **Vrai serveur dédié avec un client connecté** : fabric-26.1.2, forge-1.20.1 et forge-1.12.2.
 - **Depuis la 1.3.0** : les quatre cibles 1.21.1 et 26.1.2 ont été rejouées en développement avec Refined
-  Storage 2.0.15 et 3.6.1, puis avec les minimums 2.0.8 et 3.2.0, ainsi que forge-1.20.1, 1.16.5 et 1.12.2.
+  Storage 2.0.15 et 3.6.1, puis avec les minimums 2.0.8 et 3.2.0, et treize
+  cibles 1.x une fois (tableau de la section anglaise).
 - **Famille Polymorph** : Polymorph et Polymorph+ de 1.12.2 à 26.1.2, avec Polymorphic AE2, Extended
   Crafting, Occultism et Tinkers là où leurs mods de base existent, sans conflit de mixins ni échec.
 
