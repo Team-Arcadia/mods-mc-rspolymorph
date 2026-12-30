@@ -108,6 +108,7 @@ if (selftest) {
     def remapSelftestSources = tasks.register('remapSelftestSources', Sync) {
         from(file('../common/1.21.1/src/selftest/java')) {
             exclude 'com/vyrriox/rspolymorph/selftest/SelftestCompat.java'
+            exclude 'com/vyrriox/rspolymorph/selftest/OverlayProbe.java'
             filter { String line ->
                 line.replaceAll(/\bResourceLocation\b/, 'Identifier')
                     .replaceAll(/\bGuiGraphics\b/, 'GuiGraphicsExtractor')

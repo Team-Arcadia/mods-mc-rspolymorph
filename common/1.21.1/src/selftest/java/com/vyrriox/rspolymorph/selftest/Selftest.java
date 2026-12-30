@@ -32,6 +32,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -62,9 +63,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Queue;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -91,7 +95,7 @@ public final class Selftest {
 
     private static final Logger LOG = LogManager.getLogger("rspolymorph-selftest");
     private static final boolean ENABLED = Boolean.getBoolean("rspolymorph.selftest");
-    private static final long HARD_TIMEOUT_SECONDS = Long.getLong("rspolymorph.selftest.timeout", 480L);
+    private static final long HARD_TIMEOUT_SECONDS = Long.getLong("rspolymorph.selftest.timeout", 1500L);
     private static final String WORLD = "rsp_selftest";
     private static final String REPORT = "rspolymorph-selftest.txt";
     private static final String BANNER_WITH_PATTERN = "minecraft:white_banner[minecraft:banner_patterns="
@@ -162,6 +166,7 @@ public final class Selftest {
             section("plain", this::plainGrid);
             section("component", this::componentVariant);
             section("pattern", this::patternGrid);
+            section("overlay", this::overlays);
             // Last: it leaves and rejoins the world, and proves the save of what the others did not touch.
             section("persist", this::persistence);
             line("SKIP wireless");
@@ -669,7 +674,12 @@ public final class Selftest {
         await("the conflict", 40, () -> sideButton().active);
         clickSideButton();
         check("plain.popup_up_before_closing", () -> require(client(() -> widget().isPopupOpen()), "no popup"));
-        client(() -> SelftestCompat.key(screen(), GLFW.GLFW_KEY_ESCAPE, 1));
+        client(() -> {
+            // The first press is for the popup.
+            SelftestCompat.key(screen(), GLFW.GLFW_KEY_ESCAPE, 1);
+            if (mc.screen != null) SelftestCompat.key(screen(), GLFW.GLFW_KEY_ESCAPE, 1);
+            return null;
+        });
         check("plain.escape_closes_grid", () -> await("the screen to close", 40, () -> mc.screen == null));
         check("plain.no_widget_left", () -> require(client(() -> RsGridRecipeWidget.getActiveInstance() == null), "a widget survived its screen"));
 
@@ -892,6 +902,344 @@ public final class Selftest {
         return pattern.get(RsPolymorph.selectedRecipeComponent());
     }
 
+    // ---- 11. Popup and tutorial card, whatever the language, scale and list ---
+
+    /** A number of recipes for one shape of chiseled stone bricks, which no vanilla recipe crafts with. */
+    private record Choice(int recipes, String pattern, int... slots) {
+    }
+
+    private static final Choice TWO = new Choice(2, "\"XX\"", 0, 1);
+    private static final Choice FIVE = new Choice(5, "\"XXX\"", 0, 1, 2);
+    private static final Choice NINE = new Choice(9, "\"XX\",\"XX\"", 0, 1, 3, 4);
+    private static final Choice FORTY = new Choice(40, "\"XXX\",\"XXX\"", 0, 1, 2, 3, 4, 5);
+    /** More rows than the smallest window has room for. */
+    private static final Choice SEVENTY = new Choice(70, "\"XXX\",\"XXX\",\"XXX\"", 0, 1, 2, 3, 4, 5, 6, 7, 8);
+    private static final List<Choice> CHOICES = List.of(TWO, FIVE, NINE, FORTY, SEVENTY);
+    private static final List<String> LANGUAGES = List.of("en_us", "fr_fr");
+
+    private void overlays() throws Exception {
+        client(() -> {
+            // The smallest window that still has a scale of 4: 320x240, what the game itself is made for.
+            SelftestCompat.setWindowSize(mc, 1280, 960);
+            // The movement hint of a first world covers a corner of the screenshots.
+            mc.getTutorial().setStep(TutorialSteps.NONE);
+            return null;
+        });
+        waitTicks(10);
+        open(placeGrid("crafting_grid"));
+        for (Choice choice : CHOICES) {
+            fillMatrix(choice);
+            for (String language : LANGUAGES) {
+                check("overlay.popup_of_" + choice.recipes + "_" + language, () -> {
+                    List<String> problems = new ArrayList<>();
+                    for (int scale = 1; scale <= 4; scale++) {
+                        show(language, scale);
+                        openPopup(choice);
+                        String problem = client(() -> probe().problem());
+                        if (problem != null) problems.add("scale " + scale + ": " + problem);
+                        screenshot("popup_" + choice.recipes + "_" + language + "_x" + scale);
+                        closePopup();
+                    }
+                    require(problems.isEmpty(), String.join("; ", problems));
+                });
+            }
+        }
+        check("overlay.whole_list_reachable", () -> {
+            show("en_us", 4);
+            openPopup(SEVENTY);
+            Set<ItemStack> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+            client(() -> {
+                // The list opens on the active recipe, not at its top.
+                for (int i = 0; i < 40; i++) {
+                    List<OverlayProbe.Item> items = probe().items;
+                    items.forEach(item -> seen.add(item.stack()));
+                    SelftestCompat.scroll(screen(), items.get(0).x() + 8, items.get(0).y() + 8, i < 20 ? 1 : -1);
+                }
+                return null;
+            });
+            require(seen.size() == 70, "only " + seen.size() + " of 70 recipes can be seen");
+            screenshot("popup_70_scrolled");
+            RecipeSelectorPopup.Entry last = client(() -> popupEntries().get(69));
+            clickPopupEntry(last);
+            await("the last recipe to be selected", 20, () -> last.id().equals(server(() -> selection())));
+        });
+
+        // Two recipes of the five give the same stairs.
+        fillMatrix(FIVE);
+        show("en_us", 2);
+        check("overlay.one_frame_for_two_recipes_with_one_output", () -> {
+            openPopup(FIVE);
+            List<RecipeSelectorPopup.Entry> twins = client(() -> popupEntries().stream().filter(e -> e.output().is(Items.STONE_BRICK_STAIRS)).toList());
+            require(twins.size() == 2, twins.size() + " twins");
+            closePopup();
+            for (RecipeSelectorPopup.Entry twin : List.of(twins.get(1), twins.get(0), twins.get(1))) {
+                openPopup(FIVE);
+                clickPopupEntry(client(() -> popupEntries().stream().filter(e -> e.id().equals(twin.id())).findFirst().orElseThrow()));
+                await("the stairs", 20, () -> clientResult().is(Items.STONE_BRICK_STAIRS));
+                openPopup(FIVE);
+                List<ItemStack> framed = client(() -> probe().framed());
+                ItemStack chosen = client(() -> popupEntries().stream().filter(e -> e.id().equals(twin.id())).findFirst().orElseThrow().output());
+                screenshot("popup_twins");
+                closePopup();
+                require(framed.size() == 1, framed.size() + " icons are framed");
+                require(framed.get(0) == chosen, "the frame is not on " + twin.id());
+            }
+        });
+        check("overlay.side_button_closes_popup", () -> {
+            clickSideButton();
+            require(client(() -> widget().isPopupOpen()), "the side button did not open the popup");
+            clickSideButton();
+            boolean open = client(() -> widget().isPopupOpen());
+            closePopup();
+            require(!open, "the side button opened the popup again");
+        });
+        check("overlay.resize_with_popup_open", () -> {
+            openPopup(FIVE);
+            show("en_us", 3);
+            require(client(() -> !widget().isPopupOpen() || probe().problem() == null), "a stale popup is left");
+            closePopup();
+            openPopup(FIVE);
+            require(client(() -> probe().problem()) == null, "wrong place after the resize: " + client(() -> probe().problem()));
+            closePopup();
+        });
+        check("overlay.long_translation_is_cut", () -> {
+            show("en_us", 4);
+            client(() -> {
+                net.minecraft.locale.Language.inject(new LongLanguage(net.minecraft.locale.Language.getInstance()));
+                return null;
+            });
+            openPopup(FIVE);
+            String popup = client(() -> probe().problem());
+            screenshot("popup_long_title");
+            closePopup();
+            setTutorial(true);
+            String card = client(() -> probe().problem());
+            screenshot("tutorial_long_text");
+            setTutorial(false);
+            require(popup == null, "popup: " + popup);
+            require(card == null, "card: " + card);
+        });
+        for (String language : LANGUAGES) {
+            check("overlay.tutorial_" + language, () -> {
+                List<String> problems = new ArrayList<>();
+                for (int scale = 1; scale <= 4; scale++) {
+                    show(language, scale);
+                    setTutorial(true);
+                    String problem = client(() -> probe().problem());
+                    if (problem != null) problems.add("scale " + scale + ": " + problem);
+                    screenshot("tutorial_" + language + "_x" + scale);
+                    setTutorial(false);
+                }
+                require(problems.isEmpty(), String.join("; ", problems));
+            });
+        }
+        check("overlay.tutorial_survives_resize", () -> {
+            setTutorial(true);
+            show("en_us", 2);
+            boolean shown = client(() -> widget().isShowingTutorial());
+            setTutorial(false);
+            require(shown, "the card went away before the player closed it");
+        });
+        check("overlay.space_with_search_focused", () -> {
+            setTutorial(true);
+            client(() -> {
+                net.minecraft.client.gui.components.EditBox search =
+                        (net.minecraft.client.gui.components.EditBox) field(screen(), "searchField");
+                search.setFocused(true);
+                SelftestCompat.key(screen(), GLFW.GLFW_KEY_SPACE, 57);
+                SelftestCompat.typed(screen(), ' ');
+                return null;
+            });
+            boolean shown = client(() -> widget().isShowingTutorial());
+            String typed = client(this::gridSearchText);
+            setTutorial(false);
+            client(() -> {
+                ((net.minecraft.client.gui.components.EditBox) field(screen(), "searchField")).setValue("");
+                return null;
+            });
+            require(!shown, "the card is still up after Space");
+            require(typed.isEmpty(), "Space reached the search box");
+        });
+        check("overlay.pattern_type_hides_crafting_choice", this::processingPattern);
+        check("overlay.pick_over_storage_takes_nothing", this::pickOverStorage);
+        check("overlay.escape_closes_popup_first", () -> {
+            openPopup(FORTY);
+            client(() -> SelftestCompat.key(screen(), GLFW.GLFW_KEY_ESCAPE, 1));
+            waitTicks(3);
+            require(client(() -> mc.screen != null), "Escape closed the whole grid");
+            require(client(() -> !widget().isPopupOpen()), "the popup is still open");
+        });
+        client(() -> {
+            SelftestCompat.setWindowSize(mc, 1280, 720);
+            return null;
+        });
+        waitTicks(10);
+        show("en_us", 2);
+        closeScreen();
+        command("clear @a");
+    }
+
+    /** A pattern grid keeps its crafting matrix while it makes a processing pattern: there is nothing to choose then. */
+    private void processingPattern() throws Exception {
+        closeScreen();
+        BlockPos pos = placeGrid("pattern_grid");
+        open(pos);
+        client(() -> {
+            ghost(Items.CHISELED_STONE_BRICKS, FIVE.slots);
+            return null;
+        });
+        await("the conflict", 40, () -> sideButton().active);
+        client(() -> {
+            SelftestCompat.setPatternType(menu(), "PROCESSING");
+            return null;
+        });
+        try {
+            await("the button to go dark", 40, () -> !sideButton().active);
+        } finally {
+            client(() -> {
+                SelftestCompat.setPatternType(menu(), "CRAFTING");
+                return null;
+            });
+        }
+        await("the button to light up again", 40, () -> sideButton().active);
+    }
+
+    /** Refined Storage 3.x takes items out on the release of a click: the one that picked a recipe is not for it. */
+    private void pickOverStorage() throws Exception {
+        closeScreen();
+        command("setblock " + at(origin.offset(1, 0, 3)) + " refinedstorage:creative_storage_block");
+        command("clear @a");
+        for (String color : COLORS) command("give @a minecraft:" + color + "_dye 1");
+        for (String color : COLORS) command("give @a minecraft:" + color + "_candle 1");
+        waitTicks(5);
+        show("en_us", 4);
+        open(placeGrid("crafting_grid"));
+        fillMatrix(FORTY);
+        client(() -> {
+            for (Slot slot : menu().slots) {
+                if (slot.container instanceof Inventory && !slot.getItem().isEmpty() && !slot.getItem().is(Items.CHISELED_STONE_BRICKS)) {
+                    SelftestCompat.quickMove(mc, menu().containerId, slot.index);
+                }
+            }
+            return null;
+        });
+        waitTicks(20);
+        openPopup(FORTY);
+        List<OverlayProbe.Item> icons = client(() -> probe().items);
+        for (OverlayProbe.Item icon : icons) {
+            client(() -> {
+                SelftestCompat.movePointer(mc, icon.x() + 8, icon.y() + 8);
+                return null;
+            });
+            waitTicks(4);
+            if (client(() -> ((AbstractGridScreen<?>) screen()).getCurrentGridResource() == null)) continue;
+            screenshot("popup_over_storage");
+            client(() -> SelftestCompat.click(screen(), icon.x() + 8, icon.y() + 8, 0));
+            waitTicks(10);
+            client(() -> {
+                // Refined Storage 2.x gives every click to the item under the real pointer.
+                SelftestCompat.movePointer(mc, 0, 0);
+                return null;
+            });
+            require(client(() -> !widget().isPopupOpen()), "the click did not pick a recipe");
+            ItemStack taken = server(() -> serverPlayer().containerMenu.getCarried().copy());
+            require(taken.isEmpty(), "the click also took " + taken);
+            return;
+        }
+        throw new Failure("no icon lies over a stored item");
+    }
+
+    private void fillMatrix(Choice choice) {
+        client(() -> {
+            clearMatrix();
+            return null;
+        });
+        waitTicks(3);
+        // One stack again, not the single blocks that came out of the matrix.
+        command("clear @a minecraft:chiseled_stone_bricks");
+        command("give @a minecraft:chiseled_stone_bricks 64");
+        await("the ingredients", 40, () -> count(mc.player, Items.CHISELED_STONE_BRICKS) == 64);
+        client(() -> {
+            putEach(Items.CHISELED_STONE_BRICKS, 1, choice.slots);
+            return null;
+        });
+        await("the conflict", 40, () -> sideButton().active);
+        await("the result", 40, () -> !clientResult().isEmpty());
+    }
+
+    private void show(String language, int scale) {
+        client(() -> {
+            if (!language.equals(mc.getLanguageManager().getSelected())) {
+                mc.getLanguageManager().setSelected(language);
+            }
+            mc.getLanguageManager().onResourceManagerReload(mc.getResourceManager());
+            SelftestCompat.clearToasts(mc);
+            mc.options.guiScale().set(scale);
+            SelftestCompat.applyGuiScale(mc);
+            return null;
+        });
+        waitTicks(3);
+    }
+
+    private void openPopup(Choice choice) {
+        clickSideButton();
+        int size = client(() -> popupEntries().size());
+        if (size != choice.recipes) throw new Failure(size + " recipes in the popup, not " + choice.recipes);
+    }
+
+    private void closePopup() {
+        client(() -> {
+            popup().close();
+            return null;
+        });
+    }
+
+    private void setTutorial(boolean shown) {
+        client(() -> {
+            setField(RsGridRecipeWidget.class, widget(), "showTutorial", shown);
+            return null;
+        });
+        waitTicks(2);
+    }
+
+    /** What the overlays of the open grid draw now, with the pointer away from them. */
+    private OverlayProbe probe() {
+        OverlayProbe probe = new OverlayProbe(mc);
+        widget().renderPopup(probe, -1, -1);
+        return probe;
+    }
+
+    /** Another language, with texts of this mod too long for any box. */
+    private static final class LongLanguage extends net.minecraft.locale.Language {
+
+        private final net.minecraft.locale.Language base;
+
+        LongLanguage(net.minecraft.locale.Language base) {
+            this.base = base;
+        }
+
+        @Override
+        public String getOrDefault(String key, String fallback) {
+            String text = base.getOrDefault(key, fallback);
+            return key.startsWith("rspolymorph.") ? (text + " ").repeat(4).trim() : text;
+        }
+
+        @Override
+        public boolean has(String key) {
+            return base.has(key);
+        }
+
+        @Override
+        public boolean isDefaultRightToLeft() {
+            return base.isDefaultRightToLeft();
+        }
+
+        @Override
+        public net.minecraft.util.FormattedCharSequence getVisualOrder(net.minecraft.network.chat.FormattedText text) {
+            return base.getVisualOrder(text);
+        }
+    }
+
     // ---- 4. Persistence -----------------------------------------------------
 
     private void persistence() throws Exception {
@@ -1024,10 +1372,28 @@ public final class Selftest {
         Files.writeString(recipes.resolve("conflict_ladder.json"), shaped("minecraft:clay_ball", "minecraft:ladder", 3));
         Files.writeString(recipes.resolve("unique_stick.json"), shaped("minecraft:flint", "minecraft:stick", 4));
         Files.writeString(recipes.resolve("banner_plain.json"), shaped("minecraft:white_banner", "minecraft:bowl", 1));
+        for (Choice choice : CHOICES) {
+            for (int i = 0; i < choice.recipes; i++) {
+                // The first five are stone bricks, two of them the same stairs; the others come in colours.
+                String result = i < 5 ? STONE_OUTPUTS.get(i) : COLORS.get(i % 16) + "_" + List.of("wool", "carpet", "concrete", "terracotta", "stained_glass").get(i / 16);
+                int count = result.endsWith("stairs") ? 4 : 1 + i * 7 % 64;
+                Files.writeString(recipes.resolve("choice_" + choice.recipes + "_" + i + ".json"),
+                        shaped(choice.pattern, "minecraft:chiseled_stone_bricks", "minecraft:" + result, count));
+            }
+        }
     }
 
+    private static final List<String> STONE_OUTPUTS = List.of("stone_brick_slab", "stone_brick_stairs",
+            "stone_brick_stairs", "stone_brick_wall", "cracked_stone_bricks");
+    private static final List<String> COLORS = List.of("white", "orange", "magenta", "light_blue", "yellow", "lime",
+            "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black");
+
     private static String shaped(String ingredient, String result, int count) {
-        return "{\"type\":\"minecraft:crafting_shaped\",\"category\":\"misc\",\"pattern\":[\"XX\"],\"key\":{\"X\":"
+        return shaped("\"XX\"", ingredient, result, count);
+    }
+
+    private static String shaped(String pattern, String ingredient, String result, int count) {
+        return "{\"type\":\"minecraft:crafting_shaped\",\"category\":\"misc\",\"pattern\":[" + pattern + "],\"key\":{\"X\":"
                 + SelftestCompat.ingredient(ingredient) + "},\"result\":{\"id\":\"" + result + "\",\"count\":" + count + "}}";
     }
 
@@ -1116,18 +1482,18 @@ public final class Selftest {
 
     /** Clicks the icon of the entry with this output, at the place the player sees it. */
     private void clickPopupEntry(Item item) {
+        clickPopupEntry(client(() -> entryFor(item)));
+    }
+
+    private void clickPopupEntry(RecipeSelectorPopup.Entry entry) {
         client(() -> {
-            RecipeSelectorPopup popup = popup();
-            List<RecipeSelectorPopup.Entry> entries = popupEntries();
-            int i = entries.indexOf(entryFor(item));
-            int size = (int) field(RecipeSelectorPopup.class, "SLOT");
-            int cols = (int) field(RecipeSelectorPopup.class, "COLS");
-            int padding = (int) field(RecipeSelectorPopup.class, "PADDING");
-            int header = (int) field(RecipeSelectorPopup.class, "HEADER");
-            int x = (int) field(popup, "x") + padding + (i % cols) * size + size / 2;
-            int y = (int) field(popup, "y") + padding + header + (i / cols) * size + size / 2;
-            SelftestCompat.click(screen(), x, y, 0);
-            return null;
+            for (OverlayProbe.Item icon : probe().items) {
+                if (icon.stack() == entry.output()) {
+                    SelftestCompat.click(screen(), icon.x() + 8, icon.y() + 8, 0);
+                    return null;
+                }
+            }
+            throw new Failure(entry + " is not on the screen");
         });
         waitTicks(2);
     }

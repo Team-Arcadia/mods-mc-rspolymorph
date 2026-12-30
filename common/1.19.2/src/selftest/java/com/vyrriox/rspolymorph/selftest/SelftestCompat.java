@@ -103,6 +103,14 @@ final class SelftestCompat {
         return screen.charTyped(typed, 0);
     }
 
+    static void clearToasts(Minecraft mc) {
+        mc.getToasts().clear();
+    }
+
+    static void scroll(Screen screen, double x, double y, double amount) {
+        screen.mouseScrolled(x, y, amount);
+    }
+
     static void pickup(Minecraft mc, int containerId, int slot, int button) {
         mc.gameMode.handleInventoryMouseClick(containerId, slot, button, ClickType.PICKUP, mc.player);
     }
