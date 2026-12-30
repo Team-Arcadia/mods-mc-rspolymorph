@@ -75,20 +75,13 @@ public final class SelftestAccess {
 
     public static List<PopupEntry> popupEntries(GridRecipeWidget widget) {
         RecipeSelectorPopup popup = (RecipeSelectorPopup) read(GridRecipeWidget.class, widget, "popup");
-        int size = (int) read(RecipeSelectorPopup.class, null, "SLOT");
-        int cols = (int) read(RecipeSelectorPopup.class, null, "COLS");
-        int padding = (int) read(RecipeSelectorPopup.class, null, "PADDING");
-        int header = (int) read(RecipeSelectorPopup.class, null, "HEADER");
-        int x = (int) read(RecipeSelectorPopup.class, popup, "x");
-        int y = (int) read(RecipeSelectorPopup.class, popup, "y");
         List<PopupEntry> found = new ArrayList<>();
         @SuppressWarnings("unchecked")
         List<RecipeSelectorPopup.Entry> entries = (List<RecipeSelectorPopup.Entry>) read(RecipeSelectorPopup.class, popup, "entries");
         for (int i = 0; i < entries.size(); i++) {
             RecipeSelectorPopup.Entry entry = entries.get(i);
             found.add(new PopupEntry(entry.id(), entry.output(),
-                    x + padding + i % cols * size + size / 2,
-                    y + padding + header + i / cols * size + size / 2));
+                    popup.cellX(i) + 9, popup.cellY(i) + 9));
         }
         return found;
     }

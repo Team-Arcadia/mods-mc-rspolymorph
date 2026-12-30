@@ -958,6 +958,7 @@ public final class Selftest {
                 return null;
             });
             require(seen.size() == 70, "only " + seen.size() + " of 70 recipes can be seen");
+            waitTicks(3);
             screenshot("popup_70_scrolled");
             RecipeSelectorPopup.Entry last = client(() -> popupEntries().get(69));
             clickPopupEntry(last);
