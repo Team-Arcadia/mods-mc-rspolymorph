@@ -17,10 +17,16 @@ package com.vyrriox.rspolymorph.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * All the drawing of the mod. An older Minecraft draws with a PoseStack instead of GuiGraphics: it
@@ -29,7 +35,7 @@ import net.minecraft.world.item.ItemStack;
  *
  * Author: vyrriox
  */
-public final class Canvas {
+public class Canvas {
 
     private GuiGraphics graphics;
 
@@ -73,6 +79,24 @@ public final class Canvas {
         RenderSystem.enableBlend();
         graphics.blit(texture, x, y, 0, 0.0f, 0.0f, size, size, size, size);
         RenderSystem.disableBlend();
+    }
+
+    /** The text in lines of at most this width. */
+    public static List<Component> wrap(Component text, int width) {
+        List<Component> lines = new ArrayList<>();
+        for (FormattedText line : Minecraft.getInstance().font.getSplitter().splitLines(text, width, Style.EMPTY)) {
+            lines.add(Component.literal(line.getString()));
+        }
+        return lines;
+    }
+
+    /** The text itself when it is no wider than this, else its start and an ellipsis. */
+    public static Component fit(Component text, int width) {
+        Font font = Minecraft.getInstance().font;
+        if (font.width(text) <= width) {
+            return text;
+        }
+        return Component.literal(font.plainSubstrByWidth(text.getString(), width - font.width("...")).trim() + "...");
     }
 
     public static int textWidth(Component text) {

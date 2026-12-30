@@ -171,10 +171,6 @@ public final class RecipeAccess {
         return recipe.getCraftingResult(matrix);
     }
 
-    public static boolean sameStack(ItemStack a, ItemStack b) {
-        return ItemStack.areItemsEqual(a, b) && ItemStack.areItemStackTagsEqual(a, b);
-    }
-
     /** Hash of the items of a matrix, their damage and NBT, counts left out: recipes ignore them. */
     public static long contentHash(InventoryCrafting matrix) {
         long hash = 1L;

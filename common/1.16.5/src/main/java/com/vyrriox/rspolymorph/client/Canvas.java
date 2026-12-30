@@ -19,12 +19,19 @@ import com.mojang.blaze3d.matrix.MatrixStack;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.AbstractGui;
+import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.chat.NarratorChatListener;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.renderer.ItemRenderer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.ITextProperties;
+import net.minecraft.util.text.StringTextComponent;
+import net.minecraft.util.text.Style;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * All the drawing of the mod, for the Java 8 line: a MatrixStack for 2D, the global render state for
@@ -33,7 +40,7 @@ import net.minecraft.util.text.ITextComponent;
  *
  * Author: vyrriox
  */
-public final class Canvas extends AbstractGui {
+public class Canvas extends AbstractGui {
 
     private MatrixStack pose;
     /** Items ignore the MatrixStack here: they take their height from the item renderer. */
@@ -99,6 +106,24 @@ public final class Canvas extends AbstractGui {
 
     public static void narrate(ITextComponent text) {
         NarratorChatListener.INSTANCE.sayNow(text.getString());
+    }
+
+    /** The text in lines of at most this width. */
+    public static List<ITextComponent> wrap(ITextComponent text, int width) {
+        List<ITextComponent> lines = new ArrayList<>();
+        for (ITextProperties line : Minecraft.getInstance().font.getSplitter().splitLines(text, width, Style.EMPTY)) {
+            lines.add(new StringTextComponent(line.getString()));
+        }
+        return lines;
+    }
+
+    /** The text itself when it is no wider than this, else its start and an ellipsis. */
+    public static ITextComponent fit(ITextComponent text, int width) {
+        FontRenderer font = Minecraft.getInstance().font;
+        if (font.width(text) <= width) {
+            return text;
+        }
+        return new StringTextComponent(font.plainSubstrByWidth(text.getString(), width - font.width("...")).trim() + "...");
     }
 
     public static int textWidth(ITextComponent text) {

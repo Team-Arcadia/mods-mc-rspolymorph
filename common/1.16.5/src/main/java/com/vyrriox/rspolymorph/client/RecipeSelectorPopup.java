@@ -15,7 +15,6 @@
  */
 package com.vyrriox.rspolymorph.client;
 
-import com.vyrriox.rspolymorph.RecipeAccess;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TranslationTextComponent;
 import net.minecraft.util.ResourceLocation;
@@ -57,6 +56,12 @@ final class RecipeSelectorPopup {
     private static final int COLS = 5;
     private static final int PADDING = 4;
     private static final int HEADER = 13;
+    /** Gap kept to the edges of the window. */
+    private static final int MARGIN = 2;
+    private static final int MAX_ROWS = 8;
+    /** A longer title is cut. */
+    private static final int MAX_TITLE = 180;
+    private static final int SCROLLBAR = 3;
 
     private static final int BG = 0xF0100010;
     private static final int BORDER_TOP = 0x505000FF;
@@ -77,6 +82,14 @@ final class RecipeSelectorPopup {
     private boolean open;
     private int x;
     private int y;
+    private int w;
+    private int h;
+    private int gridX;
+    private int visibleRows;
+    private int scrollRow;
+    private ITextComponent title = TITLE;
+    /** The last recipe picked here: it tells recipes with the same output apart. */
+    private ResourceLocation picked;
 
     RecipeSelectorPopup(Consumer<ResourceLocation> onSelect) {
         this.onSelect = onSelect;
@@ -86,20 +99,27 @@ final class RecipeSelectorPopup {
         return open;
     }
 
-    private int boxW() {
-        return COLS * SLOT + PADDING * 2;
+    private int rows() {
+        return (entries.size() + COLS - 1) / COLS;
     }
 
-    private int boxH() {
-        int rows = Math.max(1, (entries.size() + COLS - 1) / COLS);
-        return PADDING + HEADER + rows * SLOT + PADDING;
+    private int maxScroll() {
+        return rows() - visibleRows;
     }
 
     /** Opens to the left of and above the anchor (the result slot), clamped on screen. */
-    void open(List<Entry> newEntries, int anchorX, int anchorY) {
+    void open(List<Entry> newEntries, ItemStack current, int anchorX, int anchorY) {
         entries = newEntries;
-        x = Math.max(2, Math.min(anchorX - boxW() - 4, Canvas.screenWidth() - boxW() - 2));
-        y = Math.max(2, Math.min(anchorY - boxH() + SLOT, Canvas.screenHeight() - boxH() - 2));
+        int roomForRows = (Canvas.screenHeight() - MARGIN * 2 - PADDING * 2 - HEADER) / SLOT;
+        visibleRows = Math.max(1, Math.min(rows(), Math.min(MAX_ROWS, roomForRows)));
+        scrollRow = Math.max(0, Math.min(activeIndex(current) / COLS - visibleRows + 1, maxScroll()));
+        title = Canvas.fit(TITLE, Math.min(MAX_TITLE, Canvas.screenWidth() - MARGIN * 2 - PADDING * 2));
+        int gridW = COLS * SLOT + (maxScroll() > 0 ? SCROLLBAR + 1 : 0);
+        w = Math.max(gridW, Canvas.textWidth(title)) + PADDING * 2;
+        h = PADDING + HEADER + visibleRows * SLOT + PADDING;
+        x = Math.max(MARGIN, Math.min(anchorX - w - 4, Canvas.screenWidth() - w - MARGIN));
+        y = Math.max(MARGIN, Math.min(anchorY - h + SLOT, Canvas.screenHeight() - h - MARGIN));
+        gridX = x + (w - gridW) / 2;
         open = true;
     }
 
@@ -112,21 +132,21 @@ final class RecipeSelectorPopup {
         if (!open) {
             return;
         }
-        int w = boxW();
-        int h = boxH();
-
         canvas.fill(x, y, x + w, y + h, BG);
         canvas.gradient(x, y + 1, x + 1, y + h - 1, BORDER_TOP, BORDER_BOT);
         canvas.gradient(x + w - 1, y + 1, x + w, y + h - 1, BORDER_TOP, BORDER_BOT);
         canvas.fill(x, y, x + w, y + 1, BORDER_TOP);
         canvas.fill(x, y + h - 1, x + w, y + h, BORDER_BOT);
 
-        canvas.text(TITLE, x + (w - Canvas.textWidth(TITLE)) / 2, y + PADDING - 1, TITLE_COLOR, false);
+        canvas.text(title, x + (w - Canvas.textWidth(title)) / 2, y + PADDING - 1, TITLE_COLOR, false);
         int sepY = y + PADDING + HEADER - 4;
         canvas.fill(x + PADDING, sepY, x + w - PADDING, sepY + 1, SEP);
 
-        int hovered = -1;
-        for (int i = 0; i < entries.size(); i++) {
+        int active = activeIndex(current);
+        int hovered = entryAt(mouseX, mouseY);
+        int first = scrollRow * COLS;
+        int end = Math.min(entries.size(), first + visibleRows * COLS);
+        for (int i = first; i < end; i++) {
             int cx = cellX(i);
             int cy = cellY(i);
 
@@ -137,26 +157,34 @@ final class RecipeSelectorPopup {
             canvas.fill(cx + SLOT - 1, cy, cx + SLOT, cy + SLOT, SLOT_LITE);
 
             ItemStack output = entries.get(i).output();
-            if (RecipeAccess.sameStack(output, current)) {
+            if (i == active) {
                 canvas.fill(cx, cy, cx + SLOT, cy + 1, SELECTED);
                 canvas.fill(cx, cy + SLOT - 1, cx + SLOT, cy + SLOT, SELECTED);
                 canvas.fill(cx, cy, cx + 1, cy + SLOT, SELECTED);
                 canvas.fill(cx + SLOT - 1, cy, cx + SLOT, cy + SLOT, SELECTED);
             }
-            if (inCell(i, mouseX, mouseY)) {
-                hovered = i;
+            if (i == hovered) {
                 canvas.fill(cx + 1, cy + 1, cx + SLOT - 1, cy + SLOT - 1, HOVER);
             }
             canvas.item(output, cx + 1, cy + 1);
         }
 
+        if (maxScroll() > 0) {
+            int barX = gridX + COLS * SLOT + 1;
+            int barY = y + PADDING + HEADER;
+            int track = visibleRows * SLOT;
+            int thumb = Math.max(SLOT / 2, track * visibleRows / rows());
+            int thumbY = barY + (track - thumb) * scrollRow / maxScroll();
+            canvas.fill(barX, barY, barX + SCROLLBAR, barY + track, SLOT_DARK);
+            canvas.fill(barX, thumbY, barX + SCROLLBAR, thumbY + thumb, SLOT_LITE);
+        }
         if (hovered >= 0) {
             canvas.itemTooltip(entries.get(hovered).output(), mouseX, mouseY);
         }
     }
 
     boolean isMouseOver(double mouseX, double mouseY) {
-        return open && mouseX >= x && mouseX < x + boxW() && mouseY >= y && mouseY < y + boxH();
+        return open && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
     }
 
     /** @return true if the click was inside the popup; a click outside closes it and passes through */
@@ -168,28 +196,60 @@ final class RecipeSelectorPopup {
             close();
             return false;
         }
-        for (int i = 0; i < entries.size(); i++) {
-            if (inCell(i, mouseX, mouseY)) {
-                ResourceLocation id = entries.get(i).id();
-                close();
-                onSelect.accept(id);
-                break;
-            }
+        int index = entryAt(mouseX, mouseY);
+        if (index >= 0) {
+            ResourceLocation id = entries.get(index).id();
+            picked = id;
+            close();
+            onSelect.accept(id);
         }
         return true;
     }
 
-    private int cellX(int index) {
-        return x + PADDING + index % COLS * SLOT;
+    /** @return true if the wheel was over the popup: it moves the list there, never the grid behind */
+    boolean mouseScrolled(double mouseX, double mouseY, double amount) {
+        if (!isMouseOver(mouseX, mouseY)) {
+            return false;
+        }
+        scrollRow = Math.max(0, Math.min(scrollRow - (int) Math.signum(amount), maxScroll()));
+        return true;
     }
 
-    private int cellY(int index) {
-        return y + PADDING + HEADER + index / COLS * SLOT;
+    /**
+     * The recipe the grid uses now, or -1. Only its result is known here, so between recipes with the
+     * same output it is the one picked in this screen, else the first, which is the grid's default.
+     */
+    private int activeIndex(ItemStack current) {
+        int first = -1;
+        for (int i = 0; i < entries.size(); i++) {
+            if (!ItemStack.matches(entries.get(i).output(), current)) {
+                continue;
+            }
+            if (entries.get(i).id().equals(picked)) {
+                return i;
+            }
+            if (first < 0) {
+                first = i;
+            }
+        }
+        return first;
     }
 
-    private boolean inCell(int index, double mouseX, double mouseY) {
-        int cx = cellX(index);
-        int cy = cellY(index);
-        return mouseX >= cx && mouseX < cx + SLOT && mouseY >= cy && mouseY < cy + SLOT;
+    int cellX(int index) {
+        return gridX + index % COLS * SLOT;
+    }
+
+    int cellY(int index) {
+        return y + PADDING + HEADER + (index / COLS - scrollRow) * SLOT;
+    }
+
+    /** The entry under a point, or -1. */
+    private int entryAt(double mouseX, double mouseY) {
+        int gridY = y + PADDING + HEADER;
+        if (mouseX < gridX || mouseX >= gridX + COLS * SLOT || mouseY < gridY || mouseY >= gridY + visibleRows * SLOT) {
+            return -1;
+        }
+        int index = (scrollRow + (int) (mouseY - gridY) / SLOT) * COLS + (int) (mouseX - gridX) / SLOT;
+        return index < entries.size() ? index : -1;
     }
 }

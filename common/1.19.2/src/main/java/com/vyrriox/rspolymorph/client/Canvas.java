@@ -18,13 +18,19 @@ package com.vyrriox.rspolymorph.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiComponent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * All the drawing of the mod. Fork of the 1.20.1 class for 1.19.2 and 1.18.x, which draw with a
@@ -33,7 +39,7 @@ import net.minecraft.world.item.ItemStack;
  *
  * Author: vyrriox
  */
-public final class Canvas extends GuiComponent {
+public class Canvas extends GuiComponent {
 
     private PoseStack pose;
     /** Items ignore the PoseStack here: they take their height from the item renderer. */
@@ -100,6 +106,24 @@ public final class Canvas extends GuiComponent {
 
     public static void narrate(Component text) {
         Minecraft.getInstance().getNarrator().sayNow(text);
+    }
+
+    /** The text in lines of at most this width. */
+    public static List<Component> wrap(Component text, int width) {
+        List<Component> lines = new ArrayList<>();
+        for (FormattedText line : Minecraft.getInstance().font.getSplitter().splitLines(text, width, Style.EMPTY)) {
+            lines.add(Component.literal(line.getString()));
+        }
+        return lines;
+    }
+
+    /** The text itself when it is no wider than this, else its start and an ellipsis. */
+    public static Component fit(Component text, int width) {
+        Font font = Minecraft.getInstance().font;
+        if (font.width(text) <= width) {
+            return text;
+        }
+        return Component.literal(font.plainSubstrByWidth(text.getString(), width - font.width("...")).trim() + "...");
     }
 
     public static int textWidth(Component text) {

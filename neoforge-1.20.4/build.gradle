@@ -60,6 +60,10 @@ def assembledJava = layout.buildDirectory.dir('assembled-common/java')
 def assembleCommonSources = tasks.register('assembleCommonSources', Sync) {
     from(new File(sharedDir, 'java')) {
         forkedFor1204.each { exclude it }
+        // mouseScrolled also gets a horizontal delta since 1.20.2.
+        filter { String line ->
+            line.replace('double mouseY, double delta, CallbackInfoReturnable', 'double mouseY, double deltaX, double delta, CallbackInfoReturnable')
+        }
     }
     from(new File(forkDir, 'java'))
     if (selftest) {

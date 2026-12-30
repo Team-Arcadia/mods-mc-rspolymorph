@@ -18,12 +18,17 @@ package com.vyrriox.rspolymorph.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.AbstractGui;
+import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.chat.NarratorChatListener;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.renderer.ItemRenderer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.StringTextComponent;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * All the drawing of the mod, for Minecraft 1.15.2: no MatrixStack in the GUI, everything goes
@@ -32,7 +37,7 @@ import net.minecraft.util.text.ITextComponent;
  *
  * Author: vyrriox
  */
-public final class Canvas {
+public class Canvas {
 
     /** Only to reach the protected gradient of AbstractGui. */
     private static final class Gui extends AbstractGui {
@@ -97,6 +102,24 @@ public final class Canvas {
 
     public static void narrate(ITextComponent text) {
         NarratorChatListener.INSTANCE.sayNow(text.getString());
+    }
+
+    /** The text in lines of at most this width. */
+    public static List<ITextComponent> wrap(ITextComponent text, int width) {
+        List<ITextComponent> lines = new ArrayList<>();
+        for (String line : Minecraft.getInstance().font.split(text.getString(), width)) {
+            lines.add(new StringTextComponent(line));
+        }
+        return lines;
+    }
+
+    /** The text itself when it is no wider than this, else its start and an ellipsis. */
+    public static ITextComponent fit(ITextComponent text, int width) {
+        if (textWidth(text) <= width) {
+            return text;
+        }
+        FontRenderer font = Minecraft.getInstance().font;
+        return new StringTextComponent(font.substrByWidth(text.getString(), width - font.width("...")).trim() + "...");
     }
 
     public static int textWidth(ITextComponent text) {

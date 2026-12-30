@@ -125,7 +125,7 @@ public final class GridRecipeWidget {
                     break;
                 }
             }
-            popup.open(candidates, anchorX, anchorY);
+            popup.open(candidates, node.getCraftingResult().getItem(0), anchorX, anchorY);
         }
     }
 
@@ -173,6 +173,11 @@ public final class GridRecipeWidget {
         }
         swallowRelease = consumed;
         return consumed;
+    }
+
+    /** @return true if the wheel must not reach the screen */
+    public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
+        return popup.mouseScrolled(mouseX, mouseY, amount);
     }
 
     public boolean consumeRelease() {
