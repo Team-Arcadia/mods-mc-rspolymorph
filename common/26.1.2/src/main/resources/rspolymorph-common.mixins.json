@@ -14,11 +14,10 @@
   ],
   "client": [
     "MixinAbstractBaseScreen",
-    "MixinAbstractGridScreenRender",
+    "MixinAbstractGridScreen",
     "MixinScreenPopupRender",
     "MixinAbstractContainerScreenOffset",
     "MixinScreenTooltipSuppress",
-    "MixinScreenKeyDismiss",
     "MixinContainerScreenRemoved"
   ],
   "injectors": {

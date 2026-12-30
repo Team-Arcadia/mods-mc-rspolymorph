@@ -46,12 +46,12 @@ def forkedFor261 = [
         'com/vyrriox/rspolymorph/client/RecipeSelectorPopup.java',
         'com/vyrriox/rspolymorph/client/TutorialOverlay.java',
         'com/vyrriox/rspolymorph/client/RecipeSelectionSideButton.java',
-        'com/vyrriox/rspolymorph/mixin/MixinAbstractGridScreenRender.java',
+        'com/vyrriox/rspolymorph/mixin/MixinAbstractGridScreen.java',
+        // RS 3.x overrides mouseReleased in the grid screen itself: MixinAbstractGridScreen does it there.
+        'com/vyrriox/rspolymorph/mixin/MixinAbstractStretchingScreen.java',
         'com/vyrriox/rspolymorph/mixin/MixinScreenPopupRender.java',
         'com/vyrriox/rspolymorph/mixin/MixinAbstractContainerScreenOffset.java',
         'com/vyrriox/rspolymorph/mixin/MixinScreenTooltipSuppress.java',
-        // 26.x key handling takes a KeyEvent, not the three ints of 1.21.1.
-        'com/vyrriox/rspolymorph/mixin/MixinScreenKeyDismiss.java',
 ]
 
 def remappedJava = layout.buildDirectory.dir('remapped-common/java')

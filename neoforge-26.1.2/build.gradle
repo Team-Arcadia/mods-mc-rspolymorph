@@ -50,15 +50,15 @@ def forkedFor261 = [
         'com/vyrriox/rspolymorph/client/TutorialOverlay.java',
         // GUI render pipeline changed in 26.x (extractRenderState/extractWidgetRenderState).
         'com/vyrriox/rspolymorph/client/RecipeSelectionSideButton.java',
-        'com/vyrriox/rspolymorph/mixin/MixinAbstractGridScreenRender.java',
+        'com/vyrriox/rspolymorph/mixin/MixinAbstractGridScreen.java',
+        // RS 3.x overrides mouseReleased in the grid screen itself: MixinAbstractGridScreen does it there.
+        'com/vyrriox/rspolymorph/mixin/MixinAbstractStretchingScreen.java',
         // 26.x z-order fix: the popup renders on vanilla extractRenderState, after every extract
         // phase. MixinScreenPopupRender only exists in the 26.x tree.
         'com/vyrriox/rspolymorph/mixin/MixinScreenPopupRender.java',
         'com/vyrriox/rspolymorph/mixin/MixinAbstractContainerScreenOffset.java',
         // 26.x has a different tooltip pipeline: the fork is a fail-soft no-op.
         'com/vyrriox/rspolymorph/mixin/MixinScreenTooltipSuppress.java',
-        // 26.x key handling takes a KeyEvent, not the three ints of 1.21.1.
-        'com/vyrriox/rspolymorph/mixin/MixinScreenKeyDismiss.java',
 ]
 
 def remappedJava = layout.buildDirectory.dir('remapped-common/java')

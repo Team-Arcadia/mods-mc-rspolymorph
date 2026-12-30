@@ -16,7 +16,6 @@
 package com.vyrriox.rspolymorph.client;
 
 import com.refinedmods.refinedstorage.common.grid.screen.AbstractGridScreen;
-import com.refinedmods.refinedstorage.common.support.RecipeMatrixContainer;
 import com.refinedmods.refinedstorage.common.support.containermenu.DisabledSlot;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.ResultSlot;
@@ -36,20 +35,21 @@ public final class ClientSetup {
     private ClientSetup() {}
 
     /**
-     * Builds the {@link RsGridRecipeWidget} for a freshly-initialized grid screen. Called from
-     * {@code MixinAbstractBaseScreen} after {@code init()} so all slots exist.
-     *
-     * @return true if the grid can craft (it has matrix slots and a result slot) and got a widget;
-     *         a plain storage grid gets neither widget nor side button
+     * Gives an initialized grid screen its {@link RsGridRecipeWidget} and side button if the grid can
+     * craft (it has matrix slots and a result slot); a plain storage grid gets neither. Called from
+     * {@code MixinAbstractBaseScreen} after each {@code init()}, a resize included, so all slots exist.
      */
-    public static boolean onGridScreenInit(AbstractGridScreen<?> screen) {
-        List<RecipeMatrixContainer> containers = RsGridRecipeWidget.findContainers(screen.getMenu());
-        if (containers.isEmpty()) return false;
+    public static void onGridScreenInit(AbstractGridScreen<?> screen) {
+        List<Slot> matrices = RsGridRecipeWidget.findMatrices(screen.getMenu());
+        if (matrices.isEmpty()) return;
         Slot resultSlot = findResultSlot(screen);
-        if (resultSlot == null) return false;
-        // Constructing the widget registers it as the active instance.
-        new RsGridRecipeWidget(screen, resultSlot, containers);
-        return true;
+        if (resultSlot == null) return;
+        RsGridRecipeWidget widget = RsGridRecipeWidget.getActiveInstance();
+        if (widget == null || !widget.isOpenForScreen(screen)) {
+            // Constructing the widget registers it as the active instance.
+            widget = new RsGridRecipeWidget(screen);
+        }
+        screen.addSideButton(widget.attach(resultSlot, matrices));
     }
 
     /**
