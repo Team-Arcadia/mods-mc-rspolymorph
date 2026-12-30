@@ -342,3 +342,24 @@
 **Root cause:** Unknown. Not reproduced in 3 connect-only tries of the same jars; no thread dump was caught during a stall
 **Fix:** None yet. Fabric selftest reflection was fixed separately with intermediary names and a cast
 **Prevention:** Take jstack of both sides 20 s after Connecting; a fresh game folder needs onboardAccessibility:false, and --server did not connect on 1.20.1 in the scratch launcher
+
+## [2026-12-30 00:45] Picking a recipe also takes the item under the popup on 26.1.2
+**Context:** Recipe popup open over the storage area of a grid, Refined Storage 3.6.1
+**Error:** overlay.pick_over_storage_takes_nothing: the click also took 1 minecraft:blue_candle
+**Root cause:** RS 3.x extracts on mouse release, from the cell under the cursor, and never looks at the press. The popup consumed the press only
+**Fix:** The widget remembers that it consumed a press and the release is cancelled (MixinAbstractGridScreen on 26.1.2, MixinAbstractStretchingScreen on 1.21.1)
+**Prevention:** An overlay that takes a press takes its release too
+
+## [2026-12-30 00:58] A selftest click on a side button does nothing on RS 2.x
+**Context:** overlay.escape_closes_popup_first on NeoForge 1.21.1, right after a scene that left the pointer over a stored item
+**Error:** 0 recipes in the popup, not 40
+**Root cause:** AbstractGridScreen.mouseClicked asks for the resource under the real pointer, whatever the coordinates of the click, and takes the click for it
+**Fix:** The selftest moves the pointer away after that scene
+**Prevention:** Call SelftestCompat.movePointer(mc, 0, 0) after any check that hovers the storage area
+
+## [2026-12-30 00:42] The 26.1.2 selftest did not compile
+**Context:** runClientSelftest -Pselftest on neoforge-26.1.2, main at 1.3.0
+**Error:** cannot find symbol: variable INTERMEDIARY, class SelftestCompat
+**Root cause:** The constant was added to the 1.21.1 SelftestCompat only, and a default build does not compile the selftest
+**Fix:** Same constant in the 26.1.2 fork, always false there
+**Prevention:** After a change in a SelftestCompat, compile every fork with -Pselftest

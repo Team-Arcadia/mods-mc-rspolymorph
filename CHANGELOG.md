@@ -4,6 +4,36 @@ All notable changes to RS Polymorph are documented here.
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- **Popup title out of its frame** — In French the title was wider than the recipe popup and stuck out on both sides. The popup now fits its title, and a title that is really too long is cut.
+- **Long recipe lists left the screen** — The popup shows up to 8 rows, fewer on a small window, and the mouse wheel scrolls the rest.
+- **Two gold frames** — Two recipes with the same result were both framed as the active one. Only one is.
+- **Items taken by accident (26.1.2)** — Picking a recipe also took the item of the grid under the popup.
+- **Popup controls (1.21.1 and 26.1.2)** — The side button closes the popup instead of opening it again, Escape closes the popup before the grid, and the button is off while the Pattern Grid makes processing patterns.
+- **Tutorial card** — Its text wraps on a small window, it survives a resize, and Space closes it even while the search box has the focus.
+
+### Changed
+
+- **Refined Storage 2.0.15 and 3.6.1** — The mod is built against those versions. The minimums stay 2.0.8 and 3.2.0.
+
+### Correctifs
+
+- **Titre qui dépassait du cadre** — En français, le titre était plus large que le popup de recettes et débordait des deux côtés. Le popup s'adapte à son titre, et un titre vraiment trop long est coupé.
+- **Longues listes hors de l'écran** — Le popup montre 8 lignes au plus, moins dans une petite fenêtre, et la molette fait défiler le reste.
+- **Deux cadres dorés** — Deux recettes au même résultat étaient toutes les deux encadrées comme active. Une seule l'est.
+- **Objets pris par accident (26.1.2)** — Choisir une recette prenait aussi l'objet de la grille situé sous le popup.
+- **Commandes du popup (1.21.1 et 26.1.2)** — Le bouton latéral ferme le popup au lieu de le rouvrir, Échap ferme le popup avant la grille, et le bouton est inactif quand la Pattern Grid fait des patrons de traitement.
+- **Carte de tutoriel** — Son texte passe à la ligne dans une petite fenêtre, elle reste après un redimensionnement, et Espace la ferme même quand la recherche a le focus.
+
+### Modifications
+
+- **Refined Storage 2.0.15 et 3.6.1** — Le mod est compilé avec ces versions. Les minimums restent 2.0.8 et 3.2.0.
+
+---
+
 ## [1.3.0] - 2026-11-06
 
 ### Added
