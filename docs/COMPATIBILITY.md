@@ -116,8 +116,17 @@ Refined Storage does not have, are not counted.
 **Real dedicated server, one client playing on it:** fabric-26.1.2, forge-1.20.1 and forge-1.12.2.
 A real dedicated server also reached `Done` on the other 1.21.1 and 26.1.2 targets.
 
-**Next Refined Storage:** the two 26.1.2 targets pass against its `develop` branch (commit d33a173) and
-the two 1.21.1 targets against `release/2.0.10` (commit 0f89121), client selftest only.
+**Since 1.3.0**, in development: the table is the 1.3.0 run, these targets were played again with the popup
+checks.
+
+| Target | Refined Storage | Client | Server |
+|--------|-----------------|--------|--------|
+| neoforge-26.1.2 | 3.6.1, then 3.2.0 | 89 on each | 11 |
+| fabric-26.1.2 | 3.6.1, then 3.2.0 | 89 on each | 13 |
+| neoforge-1.21.1, fabric-1.21.1 | 2.0.15, then 2.0.8 | 89 on each | 13 |
+| forge-1.20.1 | 1.12.4 | 84 | 10 |
+| forge-1.16.5 | 1.9.18 | 66 | 11 |
+| forge-1.12.2 | 1.6.16 | 77 | 9 |
 
 **Not tested:**
 
@@ -203,6 +212,8 @@ cible et par mode d'exécution, est dans la section anglaise Test results ci-des
 - **Jar reobfusqué dans un dossier mods, sans installeur** : forge-1.12 (aussi sur 1.12.1), 1.11.2, 1.11,
   1.10.2, 1.10, 1.9.4 et 1.9.
 - **Vrai serveur dédié avec un client connecté** : fabric-26.1.2, forge-1.20.1 et forge-1.12.2.
+- **Depuis la 1.3.0** : les quatre cibles 1.21.1 et 26.1.2 ont été rejouées en développement avec Refined
+  Storage 2.0.15 et 3.6.1, puis avec les minimums 2.0.8 et 3.2.0, ainsi que forge-1.20.1, 1.16.5 et 1.12.2.
 - **Famille Polymorph** : Polymorph et Polymorph+ de 1.12.2 à 26.1.2, avec Polymorphic AE2, Extended
   Crafting, Occultism et Tinkers là où leurs mods de base existent, sans conflit de mixins ni échec.
 
