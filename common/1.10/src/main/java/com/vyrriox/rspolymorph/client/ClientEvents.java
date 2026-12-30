@@ -123,14 +123,18 @@ public final class ClientEvents {
 
     @SubscribeEvent
     public void onMouse(GuiScreenEvent.MouseInputEvent.Pre event) {
-        if (widget == null || event.getGui() != widget.screen || Mouse.getEventButton() != 0) {
+        if (widget == null || event.getGui() != widget.screen) {
             return;
         }
-        if (Mouse.getEventButtonState()) {
-            GuiScreen gui = event.getGui();
-            Minecraft mc = gui.mc;
-            int x = Mouse.getEventX() * gui.width / mc.displayWidth;
-            int y = gui.height - Mouse.getEventY() * gui.height / mc.displayHeight - 1;
+        GuiScreen gui = event.getGui();
+        Minecraft mc = gui.mc;
+        int x = Mouse.getEventX() * gui.width / mc.displayWidth;
+        int y = gui.height - Mouse.getEventY() * gui.height / mc.displayHeight - 1;
+        if (Mouse.getEventDWheel() != 0) {
+            event.setCanceled(widget.mouseScrolled(x, y, Mouse.getEventDWheel()));
+        } else if (Mouse.getEventButton() < 0) {
+            return;
+        } else if (Mouse.getEventButtonState()) {
             event.setCanceled(widget.mouseClicked(x, y));
         } else {
             event.setCanceled(widget.consumeRelease());

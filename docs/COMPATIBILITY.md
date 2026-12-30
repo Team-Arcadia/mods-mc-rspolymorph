@@ -2,10 +2,10 @@
 
 | Jar | Minecraft | Loader | Refined Storage | Java | Notes |
 |-----|-----------|--------|-----------------|------|-------|
-| `rspolymorph-neoforge-26.1.2-<version>.jar` | 26.1.2 | NeoForge 26.1.2.x | 3.2.0+ (built on 3.2.1) | 25 | |
-| `rspolymorph-fabric-26.1.2-<version>.jar` | 26.1.2 | Fabric Loader 0.19.5+ and Fabric API | 3.2.0+ (built on 3.2.1) | 25 | |
-| `rspolymorph-neoforge-1.21.1-<version>.jar` | 1.21.1 | NeoForge 21.1.219+ | 2.0.8+ (built on 2.0.9) | 21 | |
-| `rspolymorph-fabric-1.21.1-<version>.jar` | 1.21.1 | Fabric Loader 0.16.10+ and Fabric API | 2.0.8+ (built on 2.0.9) | 21 | |
+| `rspolymorph-neoforge-26.1.2-<version>.jar` | 26.1.2 | NeoForge 26.1.2.x | 3.2.0+ (built on 3.6.1) | 25 | |
+| `rspolymorph-fabric-26.1.2-<version>.jar` | 26.1.2 | Fabric Loader 0.19.5+ and Fabric API | 3.2.0+ (built on 3.6.1) | 25 | |
+| `rspolymorph-neoforge-1.21.1-<version>.jar` | 1.21.1 | NeoForge 21.1.219+ | 2.0.8+ (built on 2.0.15) | 21 | |
+| `rspolymorph-fabric-1.21.1-<version>.jar` | 1.21.1 | Fabric Loader 0.16.10+ and Fabric API | 2.0.8+ (built on 2.0.15) | 21 | |
 | `rspolymorph-neoforge-1.20.4-<version>.jar` | 1.20.4 | NeoForge 20.4.x | 1.13.0-beta.4+ | 17 | |
 | `rspolymorph-forge-1.20.1-<version>.jar` | 1.20.1 | Forge 47+ or NeoForge 47.1 | 1.12.4+ | 17 | One jar for both loaders |
 | `rspolymorph-forge-1.19.2-<version>.jar` | 1.19.2 | Forge 43+ | 1.11.7+ | 17 | |
@@ -116,8 +116,22 @@ Refined Storage does not have, are not counted.
 **Real dedicated server, one client playing on it:** fabric-26.1.2, forge-1.20.1 and forge-1.12.2.
 A real dedicated server also reached `Done` on the other 1.21.1 and 26.1.2 targets.
 
-**Next Refined Storage:** the two 26.1.2 targets pass against its `develop` branch (commit d33a173) and
-the two 1.21.1 targets against `release/2.0.10` (commit 0f89121), client selftest only.
+**Since 1.3.0**, in development: the table is the 1.3.0 run, these targets were played again with the popup
+checks.
+
+| Target | Refined Storage | Client | Server |
+|--------|-----------------|--------|--------|
+| neoforge-26.1.2 | 3.6.1, then 3.2.0 | 89 on each | 11 |
+| fabric-26.1.2 | 3.6.1, then 3.2.0 | 89 on each | 13 |
+| neoforge-1.21.1, fabric-1.21.1 | 2.0.15, then 2.0.8 | 89 on each | 13 |
+| neoforge-1.20.4 | 1.13.0-beta.4 | 84 | |
+| forge-1.20.1 | 1.12.4 | 84 | 10 |
+| forge-1.19.2, forge-1.18.2, forge-1.18.1 | 1.11.7, 1.10.6, 1.10.1 | 84 on each | |
+| forge-1.16.5 | 1.9.18 | 66 | 11 |
+| forge-1.16.1, forge-1.15.2 | 1.9.2-beta.2, 1.8.8 | 66 on each | |
+| forge-1.15.1, forge-1.14.4 | 1.8, 1.7.3-beta | 70 on each | |
+| forge-1.12.2 | 1.6.16 | 77 | 9 |
+| forge-1.10.2, forge-1.10 | 1.2.26, 0.8.10-beta | 74, 72 | |
 
 **Not tested:**
 
@@ -137,10 +151,10 @@ the two 1.21.1 targets against `release/2.0.10` (commit 0f89121), client selftes
 
 | Jar | Minecraft | Loader | Refined Storage | Java | Remarques |
 |-----|-----------|--------|-----------------|------|-------|
-| `rspolymorph-neoforge-26.1.2-<version>.jar` | 26.1.2 | NeoForge 26.1.2.x | 3.2.0+ (compilé sur 3.2.1) | 25 | |
-| `rspolymorph-fabric-26.1.2-<version>.jar` | 26.1.2 | Fabric Loader 0.19.5+ et Fabric API | 3.2.0+ (compilé sur 3.2.1) | 25 | |
-| `rspolymorph-neoforge-1.21.1-<version>.jar` | 1.21.1 | NeoForge 21.1.219+ | 2.0.8+ (compilé sur 2.0.9) | 21 | |
-| `rspolymorph-fabric-1.21.1-<version>.jar` | 1.21.1 | Fabric Loader 0.16.10+ et Fabric API | 2.0.8+ (compilé sur 2.0.9) | 21 | |
+| `rspolymorph-neoforge-26.1.2-<version>.jar` | 26.1.2 | NeoForge 26.1.2.x | 3.2.0+ (compilé sur 3.6.1) | 25 | |
+| `rspolymorph-fabric-26.1.2-<version>.jar` | 26.1.2 | Fabric Loader 0.19.5+ et Fabric API | 3.2.0+ (compilé sur 3.6.1) | 25 | |
+| `rspolymorph-neoforge-1.21.1-<version>.jar` | 1.21.1 | NeoForge 21.1.219+ | 2.0.8+ (compilé sur 2.0.15) | 21 | |
+| `rspolymorph-fabric-1.21.1-<version>.jar` | 1.21.1 | Fabric Loader 0.16.10+ et Fabric API | 2.0.8+ (compilé sur 2.0.15) | 21 | |
 | `rspolymorph-neoforge-1.20.4-<version>.jar` | 1.20.4 | NeoForge 20.4.x | 1.13.0-beta.4+ | 17 | |
 | `rspolymorph-forge-1.20.1-<version>.jar` | 1.20.1 | Forge 47+ ou NeoForge 47.1 | 1.12.4+ | 17 | Un seul jar pour les deux loaders |
 | `rspolymorph-forge-1.19.2-<version>.jar` | 1.19.2 | Forge 43+ | 1.11.7+ | 17 | |
@@ -203,6 +217,9 @@ cible et par mode d'exécution, est dans la section anglaise Test results ci-des
 - **Jar reobfusqué dans un dossier mods, sans installeur** : forge-1.12 (aussi sur 1.12.1), 1.11.2, 1.11,
   1.10.2, 1.10, 1.9.4 et 1.9.
 - **Vrai serveur dédié avec un client connecté** : fabric-26.1.2, forge-1.20.1 et forge-1.12.2.
+- **Depuis la 1.3.0** : les quatre cibles 1.21.1 et 26.1.2 ont été rejouées en développement avec Refined
+  Storage 2.0.15 et 3.6.1, puis avec les minimums 2.0.8 et 3.2.0, et treize
+  cibles 1.x une fois (tableau de la section anglaise).
 - **Famille Polymorph** : Polymorph et Polymorph+ de 1.12.2 à 26.1.2, avec Polymorphic AE2, Extended
   Crafting, Occultism et Tinkers là où leurs mods de base existent, sans conflit de mixins ni échec.
 

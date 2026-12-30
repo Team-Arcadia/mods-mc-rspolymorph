@@ -37,7 +37,7 @@ import java.util.List;
  * Author: vyrriox
  */
 @SideOnly(Side.CLIENT)
-final class Canvas extends Gui {
+class Canvas extends Gui {
 
     void pushLayer(float z) {
         GlStateManager.pushMatrix();
@@ -99,6 +99,19 @@ final class Canvas extends Gui {
 
     static String translate(String key) {
         return I18n.format(key);
+    }
+
+    /** The text in lines of at most this width. */
+    static List<String> wrap(String text, int width) {
+        return Minecraft.getMinecraft().fontRenderer.listFormattedStringToWidth(text, width);
+    }
+
+    /** The text itself when it is no wider than this, else its start and an ellipsis. */
+    static String fit(String text, int width) {
+        if (textWidth(text) <= width) {
+            return text;
+        }
+        return Minecraft.getMinecraft().fontRenderer.trimStringToWidth(text, width - textWidth("...")).trim() + "...";
     }
 
     static int textWidth(String text) {

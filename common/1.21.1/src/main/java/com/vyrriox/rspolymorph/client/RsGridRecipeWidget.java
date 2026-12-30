@@ -24,12 +24,14 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.Container;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -51,17 +53,23 @@ public class RsGridRecipeWidget {
 
     private static RsGridRecipeWidget activeInstance = null;
 
-    private final Slot outputSlot;
     private final AbstractContainerScreen<?> screen;
-    /** The menu's slots never change, so the matrix containers are found once. */
-    private final List<RecipeMatrixContainer> containers;
     private final RecipeSelectorPopup popup;
+    /** The menu rebuilds its slots when the screen is resized: {@link #attach} finds these again. */
+    private Slot outputSlot;
+    /** The first slot of each matrix, on a {@link RecipeMatrixContainer}. */
+    private List<Slot> matrices = List.of();
+    private RecipeSelectionSideButton sideButton;
 
     /** True while the one-time first-open tutorial card should be shown over this screen. */
     private boolean showTutorial = false;
     /** Persist + narrate the tutorial exactly once while it is up (the card stays until dismissed). */
     private boolean tutorialPersisted = false;
     private boolean narratorAnnounced = false;
+    /** The release after a click the widget consumed must not reach what lies under the cursor. */
+    private boolean swallowRelease = false;
+    /** Space also arrives as a typed character, right after its key press. */
+    private boolean swallowChar = false;
 
     /** Grid contents hash at the moment the popup was opened (popup closes if inputs change). */
     private int popupOpenedAtHash = 0;
@@ -73,13 +81,20 @@ public class RsGridRecipeWidget {
     /** A candidate recipe together with the input it was matched against (used to assemble output). */
     private record RecipeMatch(RecipeHolder<?> holder, CraftingInput input) {}
 
-    public RsGridRecipeWidget(AbstractContainerScreen<?> screen, Slot outputSlot, List<RecipeMatrixContainer> containers) {
+    public RsGridRecipeWidget(AbstractContainerScreen<?> screen) {
         this.screen = screen;
-        this.outputSlot = outputSlot;
-        this.containers = containers;
         this.popup = new RecipeSelectorPopup(this::selectRecipe);
         this.showTutorial = !TutorialState.hasSeen();
         activeInstance = this;
+    }
+
+    /** Called on each init of the screen, which drops its buttons and rebuilds its slots. */
+    public RecipeSelectionSideButton attach(Slot outputSlot, List<Slot> matrices) {
+        popup.close();
+        this.outputSlot = outputSlot;
+        this.matrices = matrices;
+        this.sideButton = new RecipeSelectionSideButton();
+        return sideButton;
     }
 
     public static RsGridRecipeWidget getActiveInstance() {
@@ -112,28 +127,24 @@ public class RsGridRecipeWidget {
     // -------------------------------------------------------------------------
 
     /**
-     * The distinct matrix containers of a menu, empty for a grid that cannot craft. Client-side menus
+     * The first slot of each matrix of a menu, empty for a grid that cannot craft. Client-side menus
      * build their matrix slots over a bare container of their own, on the crafting and pattern grids
      * alike. A grid has only 1-2 of them, so a reference-identity linear check is enough.
      */
-    public static List<RecipeMatrixContainer> findContainers(AbstractContainerMenu menu) {
-        List<RecipeMatrixContainer> found = new ArrayList<>(2);
+    public static List<Slot> findMatrices(AbstractContainerMenu menu) {
+        List<Slot> found = new ArrayList<>(2);
         for (Slot slot : menu.slots) {
-            if (slot.container instanceof RecipeMatrixContainer rmc && !containsRef(found, rmc)) {
-                found.add(rmc);
+            if (slot.container instanceof RecipeMatrixContainer && found.stream().noneMatch(s -> s.container == slot.container)) {
+                found.add(slot);
             }
         }
         return found;
     }
 
-    private static boolean containsRef(List<RecipeMatrixContainer> list, RecipeMatrixContainer c) {
-        for (int i = 0; i < list.size(); i++) {
-            if (list.get(i) == c) return true;
-        }
-        return false;
-    }
-
-    private static List<RecipeMatch> queryRecipes(RecipeMatrixContainer container, ClientLevel level) {
+    /** Empty also for a matrix the grid does not show, like the crafting one of a processing pattern. */
+    private static List<RecipeMatch> queryRecipes(Slot matrix, ClientLevel level) {
+        Container container = matrix.container;
+        if (!matrix.isActive() || container.isEmpty()) return List.of();
         int size = container.getContainerSize();
         int side = size == 9 ? 3 : size == 4 ? 2 : 0;
         if (side == 0) return List.of();
@@ -155,12 +166,13 @@ public class RsGridRecipeWidget {
 
     /**
      * Hash of what recipes match on: item and components, not the count, so a stack shrinking during
-     * a craft neither runs a new recipe query nor closes the popup.
+     * a craft neither runs a new recipe query nor closes the popup. A hidden matrix counts as empty.
      */
     private int computeInputHash() {
         int hash = 1;
-        for (int c = 0; c < containers.size(); c++) {
-            RecipeMatrixContainer container = containers.get(c);
+        for (int m = 0; m < matrices.size(); m++) {
+            if (!matrices.get(m).isActive()) continue;
+            Container container = matrices.get(m).container;
             for (int i = 0; i < container.getContainerSize(); i++) {
                 ItemStack stack = container.getItem(i);
                 hash = 31 * hash + (stack.isEmpty() ? 0 : ItemStack.hashItemAndComponents(stack));
@@ -185,9 +197,8 @@ public class RsGridRecipeWidget {
     private boolean queryHasMultipleRecipes() {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return false;
-        for (RecipeMatrixContainer container : containers) {
-            if (container.isEmpty()) continue;
-            if (queryRecipes(container, level).size() > 1) return true;
+        for (Slot matrix : matrices) {
+            if (queryRecipes(matrix, level).size() > 1) return true;
         }
         return false;
     }
@@ -208,9 +219,8 @@ public class RsGridRecipeWidget {
         // Collect distinct candidate recipes (id -> output) across all containers. The output is
         // assembled from the input: a dynamic recipe has no fixed result item to show.
         Map<ResourceLocation, ItemStack> byId = new LinkedHashMap<>();
-        for (RecipeMatrixContainer container : containers) {
-            if (container.isEmpty()) continue;
-            for (RecipeMatch match : queryRecipes(container, level)) {
+        for (Slot matrix : matrices) {
+            for (RecipeMatch match : queryRecipes(matrix, level)) {
                 byId.computeIfAbsent(RsPolymorph.recipeId(match.holder()),
                         k -> RsPolymorph.assemble(match.holder(), match.input(), level));
             }
@@ -226,7 +236,7 @@ public class RsGridRecipeWidget {
         // Anchor near the result slot, in screen coordinates.
         int anchorX = ((AccessorScreenOffset) screen).rspolymorph$leftPos() + outputSlot.x;
         int anchorY = ((AccessorScreenOffset) screen).rspolymorph$topPos() + outputSlot.y;
-        popup.open(entries, anchorX, anchorY);
+        popup.open(entries, outputSlot.getItem(), anchorX, anchorY);
     }
 
     public void selectRecipe(ResourceLocation recipeId) {
@@ -295,20 +305,58 @@ public class RsGridRecipeWidget {
 
     /** @return true if the popup consumed the click (screen must not pass it to slots). */
     public boolean handleClick(double mouseX, double mouseY) {
+        boolean consumed;
         if (showTutorial) {
             // Any click dismisses the tutorial card; consume it so it doesn't reach popup/slots/button.
             showTutorial = false;
-            return true;
+            consumed = true;
+        } else if (popup.isOpen() && sideButton.isMouseOver(mouseX, mouseY)) {
+            // Handled here, or the click would close the popup and the button reopen it.
+            popup.close();
+            consumed = true;
+        } else {
+            consumed = popup.mouseClicked(mouseX, mouseY);
         }
-        return popup.mouseClicked(mouseX, mouseY);
+        swallowRelease = consumed;
+        return consumed;
     }
 
-    /** Keyboard dismissal of the tutorial card (Space/Enter). @return true if it consumed the key. */
-    public boolean dismissTutorialByKey() {
-        if (showTutorial) {
+    /** @return true if this release ends a click the widget consumed */
+    public boolean consumeRelease() {
+        boolean swallow = swallowRelease;
+        swallowRelease = false;
+        return swallow;
+    }
+
+    /** @return true if the popup consumed the wheel */
+    public boolean handleScroll(double mouseX, double mouseY, double amount) {
+        return popup.mouseScrolled(mouseX, mouseY, amount);
+    }
+
+    /**
+     * Space or Enter dismisses the tutorial card, Escape closes the popup. Escape stays the screen's own
+     * key while the card is up.
+     *
+     * @return true if the key must not reach the screen
+     */
+    public boolean handleKey(int key) {
+        swallowChar = false;
+        if (showTutorial && (key == GLFW.GLFW_KEY_SPACE || key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER)) {
             showTutorial = false;
+            swallowChar = key == GLFW.GLFW_KEY_SPACE;
+            return true;
+        }
+        if (popup.isOpen() && key == GLFW.GLFW_KEY_ESCAPE) {
+            popup.close();
             return true;
         }
         return false;
+    }
+
+    /** @return true if this character comes from the key press that dismissed the card */
+    public boolean consumeChar() {
+        boolean swallow = swallowChar;
+        swallowChar = false;
+        return swallow;
     }
 }

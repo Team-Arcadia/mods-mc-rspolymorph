@@ -15,38 +15,34 @@
  */
 package com.vyrriox.rspolymorph.mixin;
 
+import com.refinedmods.refinedstorage.common.support.stretching.AbstractStretchingScreen;
 import com.vyrriox.rspolymorph.client.RsGridRecipeWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Lets keyboard-only / Steam Deck players dismiss the first-open tutorial card with Space or Enter.
- * Vanilla Esc is deliberately left untouched so it keeps its close-the-screen meaning. No-op when no
- * tutorial is up, so it never interferes with the grid search box.
+ * Keeps the release of a click the popup consumed away from the grid. The parent of RS's
+ * {@code AbstractGridScreen} is the target because the grid itself does not override
+ * {@code mouseReleased} in Refined Storage 2.x.
  *
  * Author: vyrriox
  */
-@Mixin(AbstractContainerScreen.class)
-public abstract class MixinScreenKeyDismiss {
+@Mixin(value = AbstractStretchingScreen.class, remap = false)
+public abstract class MixinAbstractStretchingScreen {
 
     @Inject(
-            method = "keyPressed(III)Z",
+            method = "mouseReleased(DDI)Z",
             at = @At("HEAD"),
             cancellable = true,
-            require = 0
+            remap = true
     )
-    private void rspolymorph$keyDismissTutorial(int keyCode, int scanCode, int modifiers, CallbackInfoReturnable<Boolean> cir) {
-        if (keyCode != GLFW.GLFW_KEY_SPACE && keyCode != GLFW.GLFW_KEY_ENTER && keyCode != GLFW.GLFW_KEY_KP_ENTER) {
-            return;
-        }
+    private void rspolymorph$popupRelease(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
         RsGridRecipeWidget widget = RsGridRecipeWidget.getActiveInstance();
-        if (widget != null && widget.isOpenForScreen((AbstractContainerScreen<?>) (Object) this)
-                && widget.dismissTutorialByKey()) {
-            cir.setReturnValue(true); // consumed, don't pass the key to the screen
+        if (widget != null && widget.isOpenForScreen((AbstractContainerScreen<?>) (Object) this) && widget.consumeRelease()) {
+            cir.setReturnValue(true);
         }
     }
 }

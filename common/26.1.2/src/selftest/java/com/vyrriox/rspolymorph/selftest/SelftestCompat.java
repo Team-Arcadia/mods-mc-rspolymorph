@@ -19,12 +19,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -97,6 +99,32 @@ final class SelftestCompat {
         return screen.keyPressed(new KeyEvent(key, scanCode, 0));
     }
 
+    static void typed(Screen screen, char typed) {
+        screen.charTyped(new CharacterEvent(typed));
+    }
+
+    static void clearToasts(Minecraft mc) {
+        mc.getToastManager().clear();
+    }
+
+    static void scroll(Screen screen, double x, double y, double amount) {
+        screen.mouseScrolled(x, y, 0, amount);
+    }
+
+    /** By reflection: the menu and its pattern types are package-private in Refined Storage. */
+    static void setPatternType(AbstractContainerMenu menu, String type) {
+        try {
+            Class<?> types = Class.forName("com.refinedmods.refinedstorage.common.autocrafting.patterngrid.PatternType");
+            java.lang.reflect.Method set = menu.getClass().getDeclaredMethod("setPatternType", types);
+            set.setAccessible(true);
+            for (Object constant : types.getEnumConstants()) {
+                if (((Enum<?>) constant).name().equals(type)) set.invoke(menu, constant);
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("cannot change the pattern type", e);
+        }
+    }
+
     static void pickup(Minecraft mc, int containerId, int slot, int button) {
         mc.gameMode.handleContainerInput(containerId, slot, button, ContainerInput.PICKUP, mc.player);
     }
@@ -116,6 +144,9 @@ final class SelftestCompat {
         pointerY = guiY * mc.getWindow().getGuiScale();
         holdPointer(mc);
     }
+
+    /** Minecraft ships unobfuscated since 26.1: a released jar sees the same names as dev. */
+    static final boolean INTERMEDIARY = false;
 
     /** Sets the pointer again: the real cursor, if it moves over the window, would overwrite it. */
     static void holdPointer(Minecraft mc) {

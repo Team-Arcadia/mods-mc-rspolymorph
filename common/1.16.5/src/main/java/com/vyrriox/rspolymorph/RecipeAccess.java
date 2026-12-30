@@ -72,10 +72,6 @@ public final class RecipeAccess {
         return recipe.assemble(matrix);
     }
 
-    public static boolean sameStack(ItemStack a, ItemStack b) {
-        return ItemStack.isSame(a, b) && ItemStack.tagMatches(a, b);
-    }
-
     /** Hash of the items of a container and their NBT, counts left out: recipes ignore them. */
     public static long contentHash(IInventory container) {
         long hash = 1L;

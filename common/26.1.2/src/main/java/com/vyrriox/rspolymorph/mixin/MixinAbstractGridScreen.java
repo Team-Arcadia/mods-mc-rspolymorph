@@ -18,6 +18,8 @@ package com.vyrriox.rspolymorph.mixin;
 import com.refinedmods.refinedstorage.common.grid.screen.AbstractGridScreen;
 import com.vyrriox.rspolymorph.client.RsGridRecipeWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -25,7 +27,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Routes clicks on the RS grid screen to the recipe-selection popup / tutorial card.
+ * Routes the mouse and the keyboard of the RS grid screen to the recipe-selection popup / tutorial card first.
  *
  * The popup RENDER lives in {@link MixinScreenPopupRender} (on vanilla
  * {@code AbstractContainerScreen.extractRenderState}), NOT here: the 26.x extract pipeline runs
@@ -42,7 +44,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * Author: vyrriox
  */
 @Mixin(value = AbstractGridScreen.class, remap = false)
-public abstract class MixinAbstractGridScreenRender {
+public abstract class MixinAbstractGridScreen {
 
     @Inject(
             method = "mouseClicked(Lnet/minecraft/client/input/MouseButtonEvent;Z)Z",
@@ -58,6 +60,61 @@ public abstract class MixinAbstractGridScreenRender {
         if (!widget.isPopupOpen() && !widget.isShowingTutorial()) return;
         if (widget.handleClick(event.x(), event.y())) {
             cir.setReturnValue(true); // consumed — don't let the click reach slots
+        }
+    }
+
+    /** Refined Storage 3.x takes items out on this release, from the cell under the cursor. */
+    @Inject(
+            method = "mouseReleased(Lnet/minecraft/client/input/MouseButtonEvent;)Z",
+            at = @At("HEAD"),
+            cancellable = true,
+            remap = true
+    )
+    private void rspolymorph$popupRelease(MouseButtonEvent event, CallbackInfoReturnable<Boolean> cir) {
+        RsGridRecipeWidget widget = RsGridRecipeWidget.getActiveInstance();
+        if (widget != null && widget.isOpenForScreen((AbstractContainerScreen<?>) (Object) this) && widget.consumeRelease()) {
+            cir.setReturnValue(true);
+        }
+    }
+
+    @Inject(
+            method = "mouseScrolled(DDDD)Z",
+            at = @At("HEAD"),
+            cancellable = true,
+            remap = true
+    )
+    private void rspolymorph$popupScroll(double mouseX, double mouseY, double scrollX, double scrollY, CallbackInfoReturnable<Boolean> cir) {
+        RsGridRecipeWidget widget = RsGridRecipeWidget.getActiveInstance();
+        if (widget != null && widget.isOpenForScreen((AbstractContainerScreen<?>) (Object) this)
+                && widget.handleScroll(mouseX, mouseY, scrollY)) {
+            cir.setReturnValue(true);
+        }
+    }
+
+    /** Here and not on the vanilla screen: a focused search box takes every key before it gets there. */
+    @Inject(
+            method = "keyPressed(Lnet/minecraft/client/input/KeyEvent;)Z",
+            at = @At("HEAD"),
+            cancellable = true,
+            remap = true
+    )
+    private void rspolymorph$popupKey(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
+        RsGridRecipeWidget widget = RsGridRecipeWidget.getActiveInstance();
+        if (widget != null && widget.isOpenForScreen((AbstractContainerScreen<?>) (Object) this) && widget.handleKey(event.key())) {
+            cir.setReturnValue(true);
+        }
+    }
+
+    @Inject(
+            method = "charTyped(Lnet/minecraft/client/input/CharacterEvent;)Z",
+            at = @At("HEAD"),
+            cancellable = true,
+            remap = true
+    )
+    private void rspolymorph$popupChar(CharacterEvent event, CallbackInfoReturnable<Boolean> cir) {
+        RsGridRecipeWidget widget = RsGridRecipeWidget.getActiveInstance();
+        if (widget != null && widget.isOpenForScreen((AbstractContainerScreen<?>) (Object) this) && widget.consumeChar()) {
+            cir.setReturnValue(true);
         }
     }
 }

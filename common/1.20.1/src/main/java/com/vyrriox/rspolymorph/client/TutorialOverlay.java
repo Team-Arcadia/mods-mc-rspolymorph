@@ -17,6 +17,7 @@ package com.vyrriox.rspolymorph.client;
 
 import net.minecraft.network.chat.Component;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -59,11 +60,20 @@ final class TutorialOverlay {
         for (int i = 0; i < BODY.size(); i++) {
             textW = Math.max(textW, Canvas.textWidth(BODY.get(i)));
         }
-        int lineH = Canvas.lineHeight() + LINE_GAP;
         int sw = Canvas.screenWidth();
         int sh = Canvas.screenHeight();
-        int w = Math.min(textW + PAD * 2, Math.max(PAD * 4, sw - PAD * 4));
-        int h = PAD * 2 + lineH + 4 + BODY.size() * lineH + 4 + lineH;
+        // On a narrow GUI the text wraps instead of running out of the card.
+        textW = Math.min(textW, sw - PAD * 4);
+        List<Component> title = Canvas.wrap(TITLE, textW);
+        List<Component> hint = Canvas.wrap(HINT, textW);
+        List<Component> body = new ArrayList<>();
+        for (Component line : BODY) {
+            body.addAll(Canvas.wrap(line, textW));
+        }
+
+        int lineH = Canvas.lineHeight() + LINE_GAP;
+        int w = textW + PAD * 2;
+        int h = PAD * 2 + (title.size() + body.size() + hint.size()) * lineH + 8;
         int x = (sw - w) / 2;
         int y = (sh - h) / 2;
 
@@ -75,15 +85,20 @@ final class TutorialOverlay {
         canvas.fill(x, y + h - 1, x + w, y + h, BORDER_BOT);
 
         int ty = y + PAD;
-        canvas.text(TITLE, x + (w - Canvas.textWidth(TITLE)) / 2, ty, TITLE_COLOR, false);
-        ty += lineH;
+        for (Component line : title) {
+            canvas.text(line, x + (w - Canvas.textWidth(line)) / 2, ty, TITLE_COLOR, false);
+            ty += lineH;
+        }
         canvas.fill(x + PAD, ty + 1, x + w - PAD, ty + 2, SEP);
         ty += 4;
-        for (int i = 0; i < BODY.size(); i++) {
-            canvas.text(BODY.get(i), x + PAD, ty, TEXT_COLOR, false);
+        for (Component line : body) {
+            canvas.text(line, x + PAD, ty, TEXT_COLOR, false);
             ty += lineH;
         }
         ty += 4;
-        canvas.text(HINT, x + (w - Canvas.textWidth(HINT)) / 2, ty, HINT_COLOR, false);
+        for (Component line : hint) {
+            canvas.text(line, x + (w - Canvas.textWidth(line)) / 2, ty, HINT_COLOR, false);
+            ty += lineH;
+        }
     }
 }

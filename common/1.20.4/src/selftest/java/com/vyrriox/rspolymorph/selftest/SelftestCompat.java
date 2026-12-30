@@ -17,15 +17,19 @@ package com.vyrriox.rspolymorph.selftest;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.GenericDirtMessageScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.ClickType;
@@ -114,6 +118,48 @@ final class SelftestCompat {
 
     static boolean typed(Screen screen, char typed) {
         return screen.charTyped(typed, 0);
+    }
+
+    static void setLanguage(Minecraft mc, String code) {
+        mc.getLanguageManager().setSelected(code);
+    }
+
+    static void focus(EditBox box) {
+        box.setFocused(true);
+    }
+
+    /** The current language, with texts of this mod too long for any box. */
+    static Language longTexts(Language base) {
+        return new Language() {
+            @Override
+            public String getOrDefault(String key, String fallback) {
+                String text = base.getOrDefault(key, fallback);
+                return key.startsWith("rspolymorph.") ? (text + " ").repeat(4).trim() : text;
+            }
+
+            @Override
+            public boolean has(String key) {
+                return base.has(key);
+            }
+
+            @Override
+            public boolean isDefaultRightToLeft() {
+                return base.isDefaultRightToLeft();
+            }
+
+            @Override
+            public FormattedCharSequence getVisualOrder(FormattedText text) {
+                return base.getVisualOrder(text);
+            }
+        };
+    }
+
+    static void clearToasts(Minecraft mc) {
+        mc.getToasts().clear();
+    }
+
+    static void scroll(Screen screen, double x, double y, double amount) {
+        screen.mouseScrolled(x, y, 0, amount);
     }
 
     static void pickup(Minecraft mc, int containerId, int slot, int button) {

@@ -342,3 +342,38 @@
 **Root cause:** Unknown. Not reproduced in 3 connect-only tries of the same jars; no thread dump was caught during a stall
 **Fix:** None yet. Fabric selftest reflection was fixed separately with intermediary names and a cast
 **Prevention:** Take jstack of both sides 20 s after Connecting; a fresh game folder needs onboardAccessibility:false, and --server did not connect on 1.20.1 in the scratch launcher
+
+## [2026-12-30 00:45] Picking a recipe also takes the item under the popup on 26.1.2
+**Context:** Recipe popup open over the storage area of a grid, Refined Storage 3.6.1
+**Error:** overlay.pick_over_storage_takes_nothing: the click also took 1 minecraft:blue_candle
+**Root cause:** RS 3.x extracts on mouse release, from the cell under the cursor, and never looks at the press. The popup consumed the press only
+**Fix:** The widget remembers that it consumed a press and the release is cancelled (MixinAbstractGridScreen on 26.1.2, MixinAbstractStretchingScreen on 1.21.1)
+**Prevention:** An overlay that takes a press takes its release too
+
+## [2026-12-30 00:58] A selftest click on a side button does nothing on RS 2.x
+**Context:** overlay.escape_closes_popup_first on NeoForge 1.21.1, right after a scene that left the pointer over a stored item
+**Error:** 0 recipes in the popup, not 40
+**Root cause:** AbstractGridScreen.mouseClicked asks for the resource under the real pointer, whatever the coordinates of the click, and takes the click for it
+**Fix:** The selftest moves the pointer away after that scene
+**Prevention:** Call SelftestCompat.movePointer(mc, 0, 0) after any check that hovers the storage area
+
+## [2026-12-30 00:42] The 26.1.2 selftest did not compile
+**Context:** runClientSelftest -Pselftest on neoforge-26.1.2, main at 1.3.0
+**Error:** cannot find symbol: variable INTERMEDIARY, class SelftestCompat
+**Root cause:** The constant was added to the 1.21.1 SelftestCompat only, and a default build does not compile the selftest
+**Fix:** Same constant in the 26.1.2 fork, always false there
+**Prevention:** After a change in a SelftestCompat, compile every fork with -Pselftest
+
+## [2026-12-30 01:37] Minecraft 1.12.2 crashes at start on a virtual screen
+**Context:** forge-1.12.2 runClient under xvfb, on a machine without xrandr
+**Error:** ArrayIndexOutOfBoundsException: 0 in Minecraft.setWindowIcon
+**Root cause:** LWJGL 2 reads the screen modes from the output of the xrandr program and expects at least one
+**Fix:** Run it with xrandr on the PATH; a script that prints one 1920x1080 mode is enough
+**Prevention:** Install xrandr before running a client of 1.12.2 or older without a screen
+
+## [2026-12-30 01:22] The 1.16.5 pattern section timed out on a busy machine
+**Context:** pattern section of the forge-1.16.5 selftest, load 11 on 4 cores
+**Error:** timed out waiting for the pattern to leave the output slot
+**Root cause:** The click left before the client had the printed pattern, and the server ignores clicks from a client that disagrees with it
+**Fix:** takePatternOutput waits until the client sees the same pattern as the server
+**Prevention:** Wait for the client's copy of a slot before clicking it

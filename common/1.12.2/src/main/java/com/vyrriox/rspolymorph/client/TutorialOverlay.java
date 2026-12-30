@@ -18,6 +18,9 @@ package com.vyrriox.rspolymorph.client;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * The card shown once, on the first grid that can have a recipe conflict.
  *
@@ -42,15 +45,24 @@ final class TutorialOverlay {
     }
 
     static void render(Canvas canvas, int sw, int sh) {
-        String title = Canvas.translate("rspolymorph.tutorial.title");
-        String hint = Canvas.translate("rspolymorph.tutorial.dismiss");
-        int textW = Math.max(Canvas.textWidth(title), Canvas.textWidth(hint));
+        String titleText = Canvas.translate("rspolymorph.tutorial.title");
+        String hintText = Canvas.translate("rspolymorph.tutorial.dismiss");
+        int textW = Math.max(Canvas.textWidth(titleText), Canvas.textWidth(hintText));
         for (int i = 1; i <= BODY_LINES; i++) {
             textW = Math.max(textW, Canvas.textWidth(Canvas.translate("rspolymorph.tutorial.line" + i)));
         }
+        // On a narrow GUI the text wraps instead of running out of the card.
+        textW = Math.min(textW, sw - PAD * 4);
+        List<String> title = Canvas.wrap(titleText, textW);
+        List<String> hint = Canvas.wrap(hintText, textW);
+        List<String> body = new ArrayList<>();
+        for (int i = 1; i <= BODY_LINES; i++) {
+            body.addAll(Canvas.wrap(Canvas.translate("rspolymorph.tutorial.line" + i), textW));
+        }
+
         int lineH = Canvas.lineHeight() + LINE_GAP;
-        int w = Math.min(textW + PAD * 2, Math.max(PAD * 4, sw - PAD * 4));
-        int h = PAD * 2 + lineH + 4 + BODY_LINES * lineH + 4 + lineH;
+        int w = textW + PAD * 2;
+        int h = PAD * 2 + (title.size() + body.size() + hint.size()) * lineH + 8;
         int x = (sw - w) / 2;
         int y = (sh - h) / 2;
 
@@ -62,15 +74,20 @@ final class TutorialOverlay {
         canvas.fill(x, y + h - 1, x + w, y + h, BORDER_BOT);
 
         int ty = y + PAD;
-        canvas.text(title, x + (w - Canvas.textWidth(title)) / 2, ty, TITLE_COLOR, false);
-        ty += lineH;
+        for (String line : title) {
+            canvas.text(line, x + (w - Canvas.textWidth(line)) / 2, ty, TITLE_COLOR, false);
+            ty += lineH;
+        }
         canvas.fill(x + PAD, ty + 1, x + w - PAD, ty + 2, SEP);
         ty += 4;
-        for (int i = 1; i <= BODY_LINES; i++) {
-            canvas.text(Canvas.translate("rspolymorph.tutorial.line" + i), x + PAD, ty, TEXT_COLOR, false);
+        for (String line : body) {
+            canvas.text(line, x + PAD, ty, TEXT_COLOR, false);
             ty += lineH;
         }
         ty += 4;
-        canvas.text(hint, x + (w - Canvas.textWidth(hint)) / 2, ty, HINT_COLOR, false);
+        for (String line : hint) {
+            canvas.text(line, x + (w - Canvas.textWidth(line)) / 2, ty, HINT_COLOR, false);
+            ty += lineH;
+        }
     }
 }

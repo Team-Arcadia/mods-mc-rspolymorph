@@ -103,6 +103,13 @@ public abstract class MixinGridScreen {
         }
     }
 
+    @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true, remap = true)
+    private void rspolymorph$mouseScrolled(double mouseX, double mouseY, double delta, CallbackInfoReturnable<Boolean> cir) {
+        if (rspolymorph$widget != null && rspolymorph$widget.mouseScrolled(mouseX, mouseY, delta)) {
+            cir.setReturnValue(true);
+        }
+    }
+
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true, remap = true)
     private void rspolymorph$keyPressed(int key, int scanCode, int modifiers, CallbackInfoReturnable<Boolean> cir) {
         if (rspolymorph$widget != null && rspolymorph$widget.keyPressed(key)) {

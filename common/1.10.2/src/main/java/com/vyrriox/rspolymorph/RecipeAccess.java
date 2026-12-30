@@ -173,10 +173,6 @@ public final class RecipeAccess {
         return recipe.getCraftingResult(matrix);
     }
 
-    public static boolean sameStack(ItemStack a, ItemStack b) {
-        return ItemStack.areItemsEqual(a, b) && ItemStack.areItemStackTagsEqual(a, b);
-    }
-
     /** @return true when no slot of the matrix holds anything */
     public static boolean isEmpty(InventoryCrafting matrix) {
         for (int i = 0; i < matrix.getSizeInventory(); i++) {

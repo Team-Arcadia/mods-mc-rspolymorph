@@ -32,6 +32,7 @@ import com.raoulvdberge.refinedstorage.tile.TileNode;
 import com.vyrriox.rspolymorph.IRsPolymorphGrid;
 import com.vyrriox.rspolymorph.RecipeAccess;
 import com.vyrriox.rspolymorph.RsPolymorph;
+import com.vyrriox.rspolymorph.client.OverlayProbe;
 import com.vyrriox.rspolymorph.client.SelftestAccess;
 import com.vyrriox.rspolymorph.coremod.GridTransformer;
 import com.vyrriox.rspolymorph.network.RsPolymorphNetwork;
@@ -68,6 +69,7 @@ import org.lwjgl.input.Keyboard;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -130,6 +132,7 @@ public final class Selftest {
             section("metadata", this::metadata);
             section("world", this::world);
             section("tutorial", this::tutorial);
+            section("overlay", this::overlays);
             section("crafting", this::craftingGrid);
             section("isolation", this::isolation);
             section("packet", this::packets);
@@ -285,6 +288,35 @@ public final class Selftest {
         closeScreen();
     }
 
+    /** The layouts alone, from two recipes to more than fit, in a 1280x960 window at the GUI scales 1 to 4. */
+    private void overlays() throws Exception {
+        for (String language : new String[]{"fr_fr", "en_us"}) {
+            List<String> problems = client(() -> {
+                setLanguage(language);
+                List<String> found = new ArrayList<>();
+                for (int scale = 1; scale <= 4; scale++) {
+                    for (int recipes : new int[]{2, 5, 9, 40, 70}) {
+                        String problem = OverlayProbe.popup(recipes, 1280 / scale, 960 / scale);
+                        if (problem != null) {
+                            found.add("popup of " + recipes + " at scale " + scale + ": " + problem);
+                        }
+                    }
+                    String problem = OverlayProbe.tutorial(1280 / scale, 960 / scale);
+                    if (problem != null) {
+                        found.add("tutorial card at scale " + scale + ": " + problem);
+                    }
+                }
+                return found;
+            });
+            check("overlay.layout_" + language, problems.isEmpty(), String.join("; ", problems));
+        }
+    }
+
+    private void setLanguage(String code) {
+        mc.getLanguageManager().setCurrentLanguage(mc.getLanguageManager().getLanguage(code));
+        mc.getLanguageManager().onResourceManagerReload(mc.getResourceManager());
+    }
+
     private void craftingGrid() throws Exception {
         open(crafting);
         check("crafting.button_inactive_when_empty", !client(SelftestAccess::buttonVisible), "visible");
@@ -325,6 +357,18 @@ public final class Selftest {
         check("crafting.popup_lists_both_outputs", ids.contains(DIAMOND) && ids.contains(EMERALD) && ids.size() == 2, ids.toString());
         pause(300);
         screenshot("rsp-popup.png");
+        client(() -> {
+            setLanguage("fr_fr");
+            return null;
+        });
+        clickButton();
+        clickButton();
+        pause(300);
+        screenshot("rsp-popup-fr_fr.png");
+        client(() -> {
+            setLanguage("en_us");
+            return null;
+        });
 
         client(() -> {
             SelftestAccess.clickPopupCell(mc.currentScreen, ids.indexOf(otherId));

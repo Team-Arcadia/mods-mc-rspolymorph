@@ -19,7 +19,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -43,7 +45,6 @@ public final class TutorialOverlay {
     private static final int HINT = 0xFFA8A8FF;
     private static final int SEP = 0x60FFFFFF;
 
-    // Invariant content — hoisted so render() allocates nothing per frame.
     private static final Component C_TITLE = Component.translatable("rspolymorph.tutorial.title");
     private static final Component C_LINE1 = Component.translatable("rspolymorph.tutorial.line1");
     private static final Component C_LINE2 = Component.translatable("rspolymorph.tutorial.line2");
@@ -51,35 +52,32 @@ public final class TutorialOverlay {
     private static final Component C_HINT = Component.translatable("rspolymorph.tutorial.dismiss");
     private static final List<Component> BODY = List.of(C_LINE1, C_LINE2, C_LINE3);
 
-    // Layout cache (text metrics depend only on the static strings + font); computed once.
-    private static int cachedTextW = -1;
-    private static int cachedLineH = -1;
-
     private TutorialOverlay() {
-    }
-
-    private static void ensureLayout(Font font) {
-        if (cachedTextW >= 0) return;
-        int w = font.width(C_TITLE);
-        for (Component l : BODY) {
-            w = Math.max(w, font.width(l));
-        }
-        cachedTextW = Math.max(w, font.width(C_HINT));
-        cachedLineH = font.lineHeight + LINE_GAP;
     }
 
     /** Draws the tutorial card centred on screen. Call from the screen render RETURN (drawn on top). */
     public static void render(GuiGraphics graphics) {
         Minecraft mc = Minecraft.getInstance();
         Font font = mc.font;
-        ensureLayout(font);
         int sw = mc.getWindow().getGuiScaledWidth();
         int sh = mc.getWindow().getGuiScaledHeight();
 
-        int lineH = cachedLineH;
-        // Clamp so the card never bleeds off a small-scale / narrow GUI.
-        int w = Math.min(cachedTextW + PAD * 2, Math.max(PAD * 4, sw - PAD * 4));
-        int h = PAD * 2 + lineH + 4 + BODY.size() * lineH + 4 + lineH;
+        int textW = Math.max(font.width(C_TITLE), font.width(C_HINT));
+        for (Component l : BODY) {
+            textW = Math.max(textW, font.width(l));
+        }
+        // On a narrow GUI the text wraps instead of running out of the card.
+        textW = Math.min(textW, sw - PAD * 4);
+        List<FormattedCharSequence> title = font.split(C_TITLE, textW);
+        List<FormattedCharSequence> hint = font.split(C_HINT, textW);
+        List<FormattedCharSequence> body = new ArrayList<>();
+        for (Component l : BODY) {
+            body.addAll(font.split(l, textW));
+        }
+
+        int lineH = font.lineHeight + LINE_GAP;
+        int w = textW + PAD * 2;
+        int h = PAD * 2 + (title.size() + body.size() + hint.size()) * lineH + 8;
         int x = (sw - w) / 2;
         int y = (sh - h) / 2;
 
@@ -94,15 +92,20 @@ public final class TutorialOverlay {
         graphics.fill(x, y + h - 1, x + w, y + h, BORDER_BOT);
 
         int ty = y + PAD;
-        graphics.drawString(font, C_TITLE, x + (w - font.width(C_TITLE)) / 2, ty, TITLE, false);
-        ty += lineH;
+        for (FormattedCharSequence l : title) {
+            graphics.drawString(font, l, x + (w - font.width(l)) / 2, ty, TITLE, false);
+            ty += lineH;
+        }
         graphics.fill(x + PAD, ty + 1, x + w - PAD, ty + 2, SEP);
         ty += 4;
-        for (Component l : BODY) {
+        for (FormattedCharSequence l : body) {
             graphics.drawString(font, l, x + PAD, ty, TEXT, false);
             ty += lineH;
         }
         ty += 4;
-        graphics.drawString(font, C_HINT, x + (w - font.width(C_HINT)) / 2, ty, HINT, false);
+        for (FormattedCharSequence l : hint) {
+            graphics.drawString(font, l, x + (w - font.width(l)) / 2, ty, HINT, false);
+            ty += lineH;
+        }
     }
 }

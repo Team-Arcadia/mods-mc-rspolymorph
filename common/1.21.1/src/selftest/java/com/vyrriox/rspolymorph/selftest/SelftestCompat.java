@@ -23,6 +23,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
@@ -92,6 +93,32 @@ final class SelftestCompat {
 
     static boolean key(Screen screen, int key, int scanCode) {
         return screen.keyPressed(key, scanCode, 0);
+    }
+
+    static void typed(Screen screen, char typed) {
+        screen.charTyped(typed, 0);
+    }
+
+    static void clearToasts(Minecraft mc) {
+        mc.getToasts().clear();
+    }
+
+    static void scroll(Screen screen, double x, double y, double amount) {
+        screen.mouseScrolled(x, y, 0, amount);
+    }
+
+    /** By reflection: the menu and its pattern types are package-private in Refined Storage. */
+    static void setPatternType(AbstractContainerMenu menu, String type) {
+        try {
+            Class<?> types = Class.forName("com.refinedmods.refinedstorage.common.autocrafting.patterngrid.PatternType");
+            java.lang.reflect.Method set = menu.getClass().getDeclaredMethod("setPatternType", types);
+            set.setAccessible(true);
+            for (Object constant : types.getEnumConstants()) {
+                if (((Enum<?>) constant).name().equals(type)) set.invoke(menu, constant);
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("cannot change the pattern type", e);
+        }
     }
 
     static void pickup(Minecraft mc, int containerId, int slot, int button) {

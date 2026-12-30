@@ -16,7 +16,6 @@
 package com.vyrriox.rspolymorph.mixin;
 
 import com.vyrriox.rspolymorph.client.ClientSetup;
-import com.vyrriox.rspolymorph.client.RecipeSelectionSideButton;
 import com.refinedmods.refinedstorage.common.support.AbstractBaseScreen;
 import com.refinedmods.refinedstorage.common.grid.screen.AbstractGridScreen;
 import org.spongepowered.asm.mixin.Mixin;
@@ -42,10 +41,6 @@ public abstract class MixinAbstractBaseScreen {
             return;
         }
 
-        // Build the selection widget (locates the result slot, registers the active instance)
-        // before adding the button, so the button's press handler has a live widget to drive.
-        if (ClientSetup.onGridScreenInit(gridScreen)) {
-            screen.addSideButton(new RecipeSelectionSideButton());
-        }
+        ClientSetup.onGridScreenInit(gridScreen);
     }
 }

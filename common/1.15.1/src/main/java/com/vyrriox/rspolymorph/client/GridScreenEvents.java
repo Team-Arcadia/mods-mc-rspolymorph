@@ -115,6 +115,14 @@ public final class GridScreenEvents {
     }
 
     @SubscribeEvent
+    public static void onMouseScrolled(GuiScreenEvent.MouseScrollEvent.Pre event) {
+        GridRecipeWidget widget = widgetOf(event.getGui());
+        if (widget != null && widget.mouseScrolled(event.getMouseX(), event.getMouseY(), event.getScrollDelta())) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
     public static void onKeyPressed(GuiScreenEvent.KeyboardKeyPressedEvent.Pre event) {
         GridRecipeWidget widget = widgetOf(event.getGui());
         if (widget != null && widget.keyPressed(event.getKeyCode())) {

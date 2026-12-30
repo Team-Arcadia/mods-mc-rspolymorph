@@ -15,6 +15,7 @@
  */
 package com.vyrriox.rspolymorph.client;
 
+import com.refinedmods.refinedstorage.apiimpl.network.node.GridNetworkNode;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
@@ -47,33 +48,44 @@ public final class SelftestAccess {
 
     public static List<PopupEntry> popupEntries(GridRecipeWidget widget) {
         RecipeSelectorPopup popup = (RecipeSelectorPopup) read(GridRecipeWidget.class, widget, "popup");
-        int size = (int) read(RecipeSelectorPopup.class, null, "SLOT");
-        int cols = (int) read(RecipeSelectorPopup.class, null, "COLS");
-        int padding = (int) read(RecipeSelectorPopup.class, null, "PADDING");
-        int header = (int) read(RecipeSelectorPopup.class, null, "HEADER");
-        int x = (int) read(RecipeSelectorPopup.class, popup, "x");
-        int y = (int) read(RecipeSelectorPopup.class, popup, "y");
         List<PopupEntry> found = new ArrayList<>();
         @SuppressWarnings("unchecked")
         List<RecipeSelectorPopup.Entry> entries = (List<RecipeSelectorPopup.Entry>) read(RecipeSelectorPopup.class, popup, "entries");
         for (int i = 0; i < entries.size(); i++) {
             RecipeSelectorPopup.Entry entry = entries.get(i);
             found.add(new PopupEntry(entry.id(), entry.output(),
-                    x + padding + i % cols * size + size / 2,
-                    y + padding + header + i / cols * size + size / 2));
+                    popup.cellX(i) + 9, popup.cellY(i) + 9));
         }
         return found;
     }
 
+    public static void closePopup(GridRecipeWidget widget) {
+        ((RecipeSelectorPopup) read(GridRecipeWidget.class, widget, "popup")).close();
+    }
+
+    public static void showTutorial(GridRecipeWidget widget, boolean shown) {
+        write(GridRecipeWidget.class, widget, "showTutorial", shown);
+    }
+
+    /** What the overlays of this widget draw now, with the pointer away from them. */
+    public static OverlayProbe probe(GridRecipeWidget widget) {
+        OverlayProbe probe = new OverlayProbe();
+        GridNetworkNode node = (GridNetworkNode) read(GridRecipeWidget.class, widget, "node");
+        ((RecipeSelectorPopup) read(GridRecipeWidget.class, widget, "popup"))
+                .render(probe, -1, -1, node.getCraftingResult().getItem(0));
+        if (isShowingTutorial(widget)) TutorialOverlay.render(probe);
+        return probe;
+    }
+
     /** Forgets the session cache, so only the state file says the card was seen. */
     public static void forgetTutorialCache() {
-        write(TutorialState.class, "seenCache", null);
+        write(TutorialState.class, null, "seenCache", null);
     }
 
     /** Also allows the state file to be written again, after a test deleted it. */
     public static void forgetTutorialSession() {
         forgetTutorialCache();
-        write(TutorialState.class, "persistedThisSession", false);
+        write(TutorialState.class, null, "persistedThisSession", false);
     }
 
     private static Object read(Class<?> cls, Object owner, String name) {
@@ -86,11 +98,11 @@ public final class SelftestAccess {
         }
     }
 
-    private static void write(Class<?> cls, String name, Object value) {
+    private static void write(Class<?> cls, Object owner, String name, Object value) {
         try {
             Field field = cls.getDeclaredField(name);
             field.setAccessible(true);
-            field.set(null, value);
+            field.set(owner, value);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("cannot write " + cls.getSimpleName() + "." + name, e);
         }

@@ -26,16 +26,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Draws the recipe-selection popup over the RS grid screen and routes clicks to it.
+ * Draws the recipe-selection popup over the RS grid screen and routes the mouse and the keyboard to
+ * it first.
  *
- * The class target is RS's {@code AbstractGridScreen} ({@code remap=false}), but {@code render}
- * and {@code mouseClicked} are inherited vanilla methods, so those injectors use {@code remap=true}
- * to resolve the obfuscated names on both loaders.
+ * The class target is RS's {@code AbstractGridScreen} ({@code remap=false}), but every method here is
+ * an override of a vanilla one, so the injectors use {@code remap=true} to resolve the obfuscated
+ * names on both loaders.
  *
  * Author: vyrriox
  */
 @Mixin(value = AbstractGridScreen.class, remap = false)
-public abstract class MixinAbstractGridScreenRender {
+public abstract class MixinAbstractGridScreen {
 
     @Inject(
             method = "render(Lnet/minecraft/client/gui/GuiGraphics;IIF)V",
@@ -63,6 +64,47 @@ public abstract class MixinAbstractGridScreenRender {
         if (!widget.isPopupOpen() && !widget.isShowingTutorial()) return;
         if (widget.handleClick(mouseX, mouseY)) {
             cir.setReturnValue(true); // consumed, don't let the click reach slots
+        }
+    }
+
+    @Inject(
+            method = "mouseScrolled(DDDD)Z",
+            at = @At("HEAD"),
+            cancellable = true,
+            remap = true
+    )
+    private void rspolymorph$popupScroll(double mouseX, double mouseY, double scrollX, double scrollY, CallbackInfoReturnable<Boolean> cir) {
+        RsGridRecipeWidget widget = RsGridRecipeWidget.getActiveInstance();
+        if (widget != null && widget.isOpenForScreen((AbstractContainerScreen<?>) (Object) this)
+                && widget.handleScroll(mouseX, mouseY, scrollY)) {
+            cir.setReturnValue(true);
+        }
+    }
+
+    /** Here and not on the vanilla screen: a focused search box takes every key before it gets there. */
+    @Inject(
+            method = "keyPressed(III)Z",
+            at = @At("HEAD"),
+            cancellable = true,
+            remap = true
+    )
+    private void rspolymorph$popupKey(int keyCode, int scanCode, int modifiers, CallbackInfoReturnable<Boolean> cir) {
+        RsGridRecipeWidget widget = RsGridRecipeWidget.getActiveInstance();
+        if (widget != null && widget.isOpenForScreen((AbstractContainerScreen<?>) (Object) this) && widget.handleKey(keyCode)) {
+            cir.setReturnValue(true);
+        }
+    }
+
+    @Inject(
+            method = "charTyped(CI)Z",
+            at = @At("HEAD"),
+            cancellable = true,
+            remap = true
+    )
+    private void rspolymorph$popupChar(char typed, int modifiers, CallbackInfoReturnable<Boolean> cir) {
+        RsGridRecipeWidget widget = RsGridRecipeWidget.getActiveInstance();
+        if (widget != null && widget.isOpenForScreen((AbstractContainerScreen<?>) (Object) this) && widget.consumeChar()) {
+            cir.setReturnValue(true);
         }
     }
 }

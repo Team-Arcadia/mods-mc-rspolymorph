@@ -32,6 +32,7 @@ import com.vyrriox.rspolymorph.GridOwnership;
 import com.vyrriox.rspolymorph.IRsPolymorphGrid;
 import com.vyrriox.rspolymorph.RecipeAccess;
 import com.vyrriox.rspolymorph.client.GridRecipeWidget;
+import com.vyrriox.rspolymorph.client.OverlayProbe;
 import com.vyrriox.rspolymorph.client.RecipeSelectionSideButton;
 import com.vyrriox.rspolymorph.client.SelftestAccess;
 import com.vyrriox.rspolymorph.client.SelftestAccess.PopupEntry;
@@ -169,6 +170,7 @@ public final class Selftest {
                 section("polymorph", this::polymorphOwnsGrids);
             } else {
                 section("tutorial", this::tutorial);
+                section("overlay", this::overlays);
                 section("crafting", this::craftingGrid);
                 section("packet", this::packetValidation);
                 section("unique", this::uniqueRecipe);
@@ -305,6 +307,47 @@ public final class Selftest {
         command("clear @a");
     }
 
+    /** The layouts alone, from two recipes to more than fit: the 1.20.1 line plays the popup on such recipes. */
+    private void overlays() throws Exception {
+        client(() -> {
+            // The smallest window that still has a scale of 4: 320x240, what the game itself is made for.
+            SelftestCompat.setWindowSize(mc, 1280, 960);
+            return null;
+        });
+        waitTicks(10);
+        for (String language : new String[]{"fr_fr", "en_us"}) {
+            check("overlay.layout_" + language, () -> {
+                List<String> problems = new ArrayList<>();
+                for (int scale = 1; scale <= 4; scale++) {
+                    int guiScale = scale;
+                    client(() -> {
+                        setLanguage(language);
+                        SelftestCompat.setGuiScale(mc, guiScale);
+                        for (int recipes : new int[]{2, 5, 9, 40, 70}) {
+                            String problem = OverlayProbe.popup(recipes);
+                            if (problem != null) problems.add("popup of " + recipes + " at scale " + guiScale + ": " + problem);
+                        }
+                        String problem = OverlayProbe.tutorial();
+                        if (problem != null) problems.add("tutorial card at scale " + guiScale + ": " + problem);
+                        return null;
+                    });
+                }
+                require(problems.isEmpty(), String.join("; ", problems));
+            });
+        }
+        client(() -> {
+            SelftestCompat.setWindowSize(mc, 1280, 720);
+            SelftestCompat.setGuiScale(mc, 2);
+            return null;
+        });
+        waitTicks(10);
+    }
+
+    private void setLanguage(String code) {
+        mc.getLanguageManager().setSelected(mc.getLanguageManager().getLanguage(code));
+        mc.getLanguageManager().onResourceManagerReload(mc.getResourceManager());
+    }
+
     // ---- 2 and 3. Crafting Grid ---------------------------------------------
 
     private void craftingGrid() throws Exception {
@@ -350,6 +393,17 @@ public final class Selftest {
         });
         waitTicks(3);
         screenshot("popup_open");
+        client(() -> {
+            setLanguage("fr_fr");
+            return null;
+        });
+        clickSideButton();
+        clickSideButton();
+        screenshot("popup_open_fr_fr");
+        client(() -> {
+            setLanguage("en_us");
+            return null;
+        });
 
         ItemStack other = other(first);
         ResourceLocation otherId = client(() -> entryFor(other.getItem()).id());
@@ -820,6 +874,12 @@ public final class Selftest {
     }
 
     private void takePatternOutput() {
+        // The server refuses a click on a slot that the client does not see like it does.
+        await("the pattern on the client", 40, () -> {
+            ItemStack printed = server(() -> patternOutput(serverPlayer().containerMenu).getItem().copy());
+            return !printed.isEmpty() && client(() -> ItemStack.matches(printed, patternOutput(menu()).getItem()));
+        });
+        waitTicks(3);
         client(() -> {
             pickup(patternOutput(menu()).index, 0);
             pickup(freeInventorySlot(menu()).index, 0);
@@ -1387,7 +1447,7 @@ public final class Selftest {
     }
 
     private static boolean isStack(ItemStack actual, ItemStack expected) {
-        return actual.getCount() == expected.getCount() && RecipeAccess.sameStack(actual, expected);
+        return ItemStack.matches(actual, expected);
     }
 
     /** The output of the other conflicting recipe. */
