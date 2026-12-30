@@ -1158,7 +1158,7 @@ public final class Selftest {
         check("overlay.long_translation_is_cut", () -> {
             show("en_us", 4);
             client(() -> {
-                net.minecraft.locale.Language.inject(new LongLanguage(net.minecraft.locale.Language.getInstance()));
+                net.minecraft.locale.Language.inject(SelftestCompat.longTexts(net.minecraft.locale.Language.getInstance()));
                 return null;
             });
             openPopup(FIVE);
@@ -1198,7 +1198,7 @@ public final class Selftest {
             client(() -> {
                 net.minecraft.client.gui.components.EditBox search =
                         (net.minecraft.client.gui.components.EditBox) field(screen(), "searchField");
-                search.setFocused(true);
+                SelftestCompat.focus(search);
                 SelftestCompat.key(screen(), GLFW.GLFW_KEY_SPACE, 57);
                 SelftestCompat.typed(screen(), ' ');
                 return null;
@@ -1250,9 +1250,7 @@ public final class Selftest {
 
     private void show(String language, int scale) {
         client(() -> {
-            if (!language.equals(mc.getLanguageManager().getSelected())) {
-                mc.getLanguageManager().setSelected(language);
-            }
+            SelftestCompat.setLanguage(mc, language);
             mc.getLanguageManager().onResourceManagerReload(mc.getResourceManager());
             SelftestCompat.clearToasts(mc);
             SelftestCompat.setGuiScale(mc, scale);
@@ -1285,37 +1283,6 @@ public final class Selftest {
     /** What the overlays of the open grid draw now, with the pointer away from them. */
     private OverlayProbe probe() {
         return SelftestAccess.probe(widget());
-    }
-
-    /** Another language, with texts of this mod too long for any box. */
-    private static final class LongLanguage extends net.minecraft.locale.Language {
-
-        private final net.minecraft.locale.Language base;
-
-        LongLanguage(net.minecraft.locale.Language base) {
-            this.base = base;
-        }
-
-        @Override
-        public String getOrDefault(String key, String fallback) {
-            String text = base.getOrDefault(key, fallback);
-            return key.startsWith("rspolymorph.") ? (text + " ").repeat(4).trim() : text;
-        }
-
-        @Override
-        public boolean has(String key) {
-            return base.has(key);
-        }
-
-        @Override
-        public boolean isDefaultRightToLeft() {
-            return base.isDefaultRightToLeft();
-        }
-
-        @Override
-        public net.minecraft.util.FormattedCharSequence getVisualOrder(net.minecraft.network.chat.FormattedText text) {
-            return base.getVisualOrder(text);
-        }
     }
 
     // ---- 4. Persistence -----------------------------------------------------
