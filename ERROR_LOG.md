@@ -363,3 +363,17 @@
 **Root cause:** The constant was added to the 1.21.1 SelftestCompat only, and a default build does not compile the selftest
 **Fix:** Same constant in the 26.1.2 fork, always false there
 **Prevention:** After a change in a SelftestCompat, compile every fork with -Pselftest
+
+## [2026-12-30 01:37] Minecraft 1.12.2 crashes at start on a virtual screen
+**Context:** forge-1.12.2 runClient under xvfb, on a machine without xrandr
+**Error:** ArrayIndexOutOfBoundsException: 0 in Minecraft.setWindowIcon
+**Root cause:** LWJGL 2 reads the screen modes from the output of the xrandr program and expects at least one
+**Fix:** Run it with xrandr on the PATH; a script that prints one 1920x1080 mode is enough
+**Prevention:** Install xrandr before running a client of 1.12.2 or older without a screen
+
+## [2026-12-30 01:22] The 1.16.5 pattern section timed out on a busy machine
+**Context:** pattern section of the forge-1.16.5 selftest, load 11 on 4 cores
+**Error:** timed out waiting for the pattern to leave the output slot
+**Root cause:** The click left before the client had the printed pattern, and the server ignores clicks from a client that disagrees with it
+**Fix:** takePatternOutput waits until the client sees the same pattern as the server
+**Prevention:** Wait for the client's copy of a slot before clicking it

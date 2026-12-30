@@ -83,6 +83,7 @@ cd neoforge-1.21.1 && ./gradlew runClientSelftest -Pselftest      # any target
 - The `overlay.*` checks open the popup on 2, 5, 9, 40 and 70 recipes and the tutorial card, in English and
   in French, at GUI scales 1 to 4. They fail when a text or an icon leaves its frame or the screen, and each
   layout is in a `popup_<recipes>_<language>_x<scale>.png` screenshot. They exist from 1.18.1 on.
+  `overlay.layout_<language>` checks the layouts alone on 1.12.2, 1.12 and 1.14.4 to 1.16.5.
 - To test next to another mod, drop its jar in the `mods` folder of that run folder. The run keeps the
   same checks.
 - On the Refined Storage 1.x line (`forge-1.20.1`, `neoforge-1.20.4`) the sources are in
@@ -165,6 +166,7 @@ cd neoforge-1.21.1 && ./gradlew runClientSelftest -Pselftest      # n'importe qu
   anglais et en français, aux échelles d'interface 1 à 4. Elles échouent quand un texte ou une icône sort de
   son cadre ou de l'écran, et chaque mise en page est dans une capture
   `popup_<recettes>_<langue>_x<échelle>.png`. Elles existent à partir de 1.18.1.
+  `overlay.layout_<langue>` vérifie seulement les mises en page en 1.12.2, 1.12 et de 1.14.4 à 1.16.5.
 - Pour tester à côté d'un autre mod, déposer son jar dans le dossier `mods` de ce dossier de lancement. Les
   vérifications restent les mêmes.
 - Sur la ligne Refined Storage 1.x (`forge-1.20.1`, `neoforge-1.20.4`) les sources sont dans
