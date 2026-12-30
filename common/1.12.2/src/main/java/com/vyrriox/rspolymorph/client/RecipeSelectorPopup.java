@@ -64,6 +64,7 @@ final class RecipeSelectorPopup {
     private static final int SLOT_BG = 0xFF22222F;
     private static final int SLOT_DARK = 0xFF101019;
     private static final int SLOT_LITE = 0xFF44445F;
+    private static final int THUMB = 0xFF9A9AB8;
     private static final int HOVER = 0x80FFFFFF;
     private static final int SELECTED = 0xFFFFD24A;
 
@@ -171,7 +172,7 @@ final class RecipeSelectorPopup {
             int thumb = Math.max(SLOT / 2, track * visibleRows / rows());
             int thumbY = barY + (track - thumb) * scrollRow / maxScroll();
             canvas.fill(barX, barY, barX + SCROLLBAR, barY + track, SLOT_DARK);
-            canvas.fill(barX, thumbY, barX + SCROLLBAR, thumbY + thumb, SLOT_LITE);
+            canvas.fill(barX, thumbY, barX + SCROLLBAR, thumbY + thumb, THUMB);
         }
         if (hovered >= 0) {
             canvas.itemTooltip(screen, entries.get(hovered).output, mouseX, mouseY);

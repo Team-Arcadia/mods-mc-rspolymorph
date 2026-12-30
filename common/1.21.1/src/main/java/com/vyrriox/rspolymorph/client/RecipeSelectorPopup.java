@@ -59,6 +59,7 @@ public final class RecipeSelectorPopup {
     private static final int SLOT_BG = 0xFF22222F;
     private static final int SLOT_DARK = 0xFF101019;
     private static final int SLOT_LITE = 0xFF44445F;
+    private static final int THUMB = 0xFF9A9AB8;
     private static final int HOVER = 0x80FFFFFF;        // vanilla slot-hover overlay
     private static final int SELECTED = 0xFFFFD24A;     // active-recipe frame (gold)
 
@@ -212,7 +213,7 @@ public final class RecipeSelectorPopup {
             int thumb = Math.max(SLOT / 2, track * visibleRows / rows());
             int thumbY = gridY + (track - thumb) * scrollRow / maxScroll();
             graphics.fill(barX, gridY, barX + SCROLLBAR, gridY + track, SLOT_DARK);
-            graphics.fill(barX, thumbY, barX + SCROLLBAR, thumbY + thumb, SLOT_LITE);
+            graphics.fill(barX, thumbY, barX + SCROLLBAR, thumbY + thumb, THUMB);
         }
 
         // Hovered recipe name as a native vanilla tooltip at the cursor. The screen's own slot
